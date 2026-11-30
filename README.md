@@ -4,7 +4,7 @@
 
 登録不要・広告なし。ブラウザだけで完結する家計簿です。
 
-**使う：** https://yamazakikakeru-debug.github.io/nokosta/
+**使う：** https://nokosta.github.io/
 
 ## できること
 - 収支の記録（日付・金額・カテゴリ・メモ）、編集・削除
