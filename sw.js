@@ -1,5 +1,5 @@
 /* かる家計 Service Worker — オフラインでも開けるようにアプリ本体とフォントをキャッシュする */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const APP_CACHE = `karukakei-app-${VERSION}`;
 const FONT_CACHE = 'karukakei-fonts';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './maskable-512.png', './apple-touch-icon.png'];
