@@ -1,8 +1,8 @@
 /* ノコスタ Service Worker — オフラインでも開けるようにアプリ本体とフォントをキャッシュする */
-const VERSION = 'v3';
+const VERSION = 'v4';
 const APP_CACHE = `karukakei-app-${VERSION}`;
 const FONT_CACHE = 'karukakei-fonts';
-const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './maskable-512.png', './apple-touch-icon.png'];
+const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './maskable-512.png', './apple-touch-icon.png', './about.html'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(APP_CACHE).then(c => c.addAll(APP_SHELL)).then(() => self.skipWaiting()));
@@ -34,9 +34,12 @@ self.addEventListener('fetch', e => {
 
   // ページ本体: ネット優先（更新をすぐ反映）、つながらなければキャッシュ
   if (req.mode === 'navigate') {
+    const isAbout = url.pathname.endsWith('/about.html');
+    const key = isAbout ? './about.html' : './index.html';
     e.respondWith(fetch(req).then(res => {
-      const copy = res.clone(); caches.open(APP_CACHE).then(c => c.put('./index.html', copy)); return res;
-    }).catch(() => caches.match('./index.html', { ignoreSearch: true })));
+      if (res.ok) { const copy = res.clone(); caches.open(APP_CACHE).then(c => c.put(key, copy)); }
+      return res;
+    }).catch(() => caches.match(key, { ignoreSearch: true })));
     return;
   }
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#F3F0E8">
+<meta name="theme-color" content="#FFFFFF">
 <meta name="description" content="使った額より、残せた額を。登録不要・ブラウザだけで使える家計簿ノコスタ">
 <title>ノコスタ — 残すための家計簿</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -22,11 +22,12 @@
 <style>
 html,body{background:var(--bg);color:var(--ink)}
 :root{
-  --bg:#F3F0E8; --surface:#FBF9F4; --surface-2:#ECE8DE; --ink:#1B1A17; --ink-2:#47443C; --muted:#6B675D;
-  --line:rgba(27,26,23,.10); --line-2:rgba(27,26,23,.18);
-  --income:#2C6A4D; --accent:#BF4128; --warn:#A86A12;
-  --hero-bg:#1B1A17; --hero-ink:#F3F0E8; --hero-mute:rgba(243,240,232,.58); --hero-line:rgba(243,240,232,.14); --hero-inc:#8CC6A3; --hero-neg:#F2876B;
-  --shadow:0 1px 0 rgba(27,26,23,.03),0 12px 32px -18px rgba(27,26,23,.22);
+  --bg:#FFFFFF; --surface:#FFFFFF; --surface-2:#F3F3F1; --ink:#0A0A0A; --ink-2:#333333; --muted:#767676;
+  --line:#EAEAEA; --line-2:#D6D6D6;
+  --income:#0A0A0A; --accent:#E8361C; --warn:#0A0A0A;
+  --g0:#0A0A0A; --g1:#3A3A3A; --g2:#5C5C5C; --g3:#7E7E7E; --g4:#9E9E9E; --g5:#BBBBBB; --g6:#D3D3D3; --g7:#E6E6E6;
+  --hero-bg:transparent; --hero-ink:var(--ink); --hero-mute:var(--muted); --hero-line:var(--line-2); --hero-inc:var(--ink); --hero-neg:var(--accent);
+  --shadow:none;
   --font-ui:"Inter","Noto Sans JP",system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;
   --font-disp:var(--font-ui);
   --font-num:"Inter","Noto Sans JP",system-ui,sans-serif;
@@ -35,17 +36,16 @@ html,body{background:var(--bg);color:var(--ink)}
   color-scheme:light;
 }
 [data-theme=dark]{
-  --bg:#11110F; --surface:#1A1A17; --surface-2:#25241F; --ink:#ECE8DF; --ink-2:#C9C4B8; --muted:#9C978B;
-  --line:rgba(236,232,223,.09); --line-2:rgba(236,232,223,.18);
-  --income:#86C29E; --accent:#E8694C; --warn:#E0A548;
-  --hero-bg:#201F1B; --hero-ink:#ECE8DF; --hero-mute:rgba(236,232,223,.56); --hero-line:rgba(236,232,223,.12); --hero-inc:#86C29E; --hero-neg:#F08A6E;
-  --shadow:0 1px 0 rgba(0,0,0,.2),0 16px 40px -20px rgba(0,0,0,.6);
+  --bg:#0A0A0A; --surface:#0A0A0A; --surface-2:#1A1A1A; --ink:#F5F5F3; --ink-2:#CFCFCF; --muted:#8F8F8F;
+  --line:#1F1F1F; --line-2:#333333;
+  --income:#F5F5F3; --accent:#FF4A2E; --warn:#F5F5F3;
+  --g0:#F5F5F3; --g1:#C9C9C9; --g2:#A3A3A3; --g3:#808080; --g4:#626262; --g5:#4A4A4A; --g6:#363636; --g7:#262626;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
 body{margin:0;font:15px/1.6 var(--font-ui);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overscroll-behavior-y:none}
 html.locked{overflow:hidden}
-::selection{background:var(--accent);color:#fff}
+::selection{background:var(--brand);color:#111}
 button,input,select,textarea{font:inherit;color:inherit}
 button{background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 a{color:inherit}
@@ -407,7 +407,7 @@ legend small,.qp-h small{font-size:12px;opacity:.75;margin-left:6px;letter-spaci
 .sh-b{grid-template-columns:minmax(0,1fr)}
 .qp-wrap{min-width:0}
 .qp-h{font-size:12.5px;color:var(--muted);letter-spacing:.06em;margin-bottom:8px}
-.qps{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:2px 20px 4px;scroll-snap-type:x proximity}
+.qps{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:2px 20px 4px;scroll-snap-type:x proximity;scroll-padding-inline:20px}
 .qps::-webkit-scrollbar{display:none}
 .qp{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;background:var(--surface-2);font-size:14px;white-space:nowrap;scroll-snap-align:start;transition:background .15s,box-shadow .15s}
 .qp .dot{background:var(--c)}
@@ -500,16 +500,153 @@ html[data-size=xl]{zoom:1.25}
 .enter .grid>*{animation:rise .7s var(--ease) both}
 .enter .grid>*:nth-child(2){animation-delay:.08s}.enter .grid>*:nth-child(3){animation-delay:.14s}.enter .grid>*:nth-child(4){animation-delay:.2s}.enter .grid>*:nth-child(n+5){animation-delay:.26s}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}.tr-line{stroke-dashoffset:0}}
+
+/* ---------- Nokosta: Swiss monochrome layer ---------- */
+::selection{background:var(--ink);color:var(--bg)}
+@media (min-width:960px){.main{max-width:1240px}}
+/* sections are ruled, not boxed */
+.card{background:transparent;border:0;border-top:1px solid var(--ink);border-radius:0;box-shadow:none;padding:16px 0 24px}
+@media (min-width:960px){.card{padding:18px 0 30px}}
+.grid,.stack{gap:8px}
+@media (min-width:960px){.grid.cols{column-gap:56px;row-gap:12px}}
+.card-h{margin-bottom:16px}
+.card-h h2{font:700 15px/1.3 var(--font-ui);letter-spacing:-.01em;gap:12px}
+.card-h h2 small{font:500 11px/1 var(--font-num);letter-spacing:.04em;color:var(--muted);background:none;padding:0}
+.page-title{font-weight:700;letter-spacing:-.03em;font-size:20px}
+@media (min-width:960px){.page-title{font-size:34px;letter-spacing:-.04em}}
+/* wordmark: black type + red full stop */
+.wordmark{background:none;color:var(--ink);padding:0;box-shadow:none;font-weight:800;letter-spacing:-.04em}
+.wordmark i{background:var(--accent);width:.22em;height:.22em;margin-left:.04em}
+@media (min-width:960px){.rail .wordmark{font-size:24px;padding:0;margin:4px 12px 34px;align-self:flex-start}}
+/* hero: no box. giant figure over a heavy rule */
+.hero{background:transparent;color:var(--ink);border:0;border-radius:0;box-shadow:none;padding:6px 0 26px;overflow:visible}
+.hero .ghost{display:none}
+.hero .eyebrow{color:var(--muted);font-weight:500;letter-spacing:.02em;font-size:12.5px}
+.hero .eyebrow::before{display:none}
+.hero .big{font-weight:800;font-size:clamp(64px,19vw,140px);letter-spacing:-.065em;margin:6px 0 6px;line-height:.92}
+.hero .big .s{font-size:.42em;vertical-align:.95em;margin-right:.02em;font-weight:600}
+.hero .big .y{font-size:.42em;vertical-align:.95em;opacity:1;font-weight:600;margin-right:.04em}
+.hero .big.neg{color:var(--accent)}
+.hero .sub{color:var(--ink-2);font-weight:500;font-size:13px}
+.ratio{height:4px;border-radius:0;gap:0;background:var(--line);margin-top:20px}
+.ratio span{border-radius:0}
+.ratio .r-inc{background:var(--ink)}.ratio .r-exp{background:var(--line-2);opacity:1}
+.hero .split{border-top:1px solid var(--line-2);margin-top:20px}
+.hero .split>div+div{border-left:1px solid var(--line-2)}
+.hero .lbl{color:var(--muted);font-weight:500}
+.hero .lbl .dot{display:none}
+.hero .val{font-weight:700;letter-spacing:-.035em;color:var(--ink)}
+.hero .dl{color:var(--muted)}
+.hero .dl .up{color:var(--accent)}.hero .dl .down{color:var(--ink)}
+@media (min-width:960px){.hero{padding:10px 0 30px}.hero .split{margin-top:0;border-top:0}.hero .split>div{border-top:1px solid var(--line-2)}.hero .split>div+div{border-left:0}}
+/* controls */
+.btn{border-radius:6px;font-weight:600;min-height:44px}
+.btn-p{background:var(--ink);color:var(--bg);box-shadow:none}
+.btn-p:hover{opacity:.86;transform:none}
+.btn-g{box-shadow:inset 0 0 0 1px var(--ink)}
+.btn-g:hover{background:var(--surface-2)}
+.btn-d{border-radius:6px}
+.fab{background:var(--ink);color:var(--bg);border:0;border-radius:50%;box-shadow:0 10px 24px -10px rgba(0,0,0,.45)}
+.fab:active{transform:scale(.94);box-shadow:none}
+.seg{border-radius:7px;background:var(--surface-2);padding:3px}
+.seg button{border-radius:5px;font-weight:500}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);box-shadow:none}
+.monthnav{border:1px solid var(--line-2);border-radius:8px;background:var(--bg)}
+.monthnav button{border-radius:6px}
+.topbar{background:color-mix(in srgb,var(--bg) 90%,transparent)}
+.topbar.scrolled{border-bottom-color:var(--line-2)}
+/* tab bar */
+.tabbar{background:color-mix(in srgb,var(--bg) 92%,transparent);border-top:1px solid var(--line-2)}
+.tab[aria-current=page] .i{color:var(--ink)}
+.tab[aria-current=page]::before{display:block;top:0;width:20px;height:2px;border-radius:0;background:var(--accent)}
+.rail{border-right:1px solid var(--line-2)}
+.rnav{border-radius:6px;font-weight:500}
+.rnav[aria-current=page]{background:var(--ink);color:var(--bg);box-shadow:none}
+/* monochrome data */
+.cico{background:var(--surface-2);color:var(--ink);border-radius:8px}
+.dot.sq{border-radius:2px}
+.cmp-row .n .dot,.ctable .dot,.qp .dot{display:none}
+.cmp-bars i{background:var(--ink);border-radius:0;height:8px}
+.cmp-bars .pv i{box-shadow:inset 0 0 0 1px var(--g4)}
+.cmp-key i{background:var(--ink);border-radius:0}.cmp-key i.o{box-shadow:inset 0 0 0 1px var(--g4)}
+.bar{height:6px;border-radius:0;background:var(--line)}
+.bar>i{background:var(--ink);border-radius:0}
+.bud.warn .bar>i{background:var(--ink)}.bud.warn .rem{color:var(--ink);font-weight:600}
+.bud.over .bar>i{background:var(--accent)}
+.bar .pace{background:var(--accent);opacity:1;width:2px}
+.pace-key i{background:var(--accent);opacity:1}
+.donut .c b{font-weight:800;letter-spacing:-.04em}
+.tr-inc{fill:var(--g5)}.tr-exp{fill:var(--ink);opacity:1}
+.tr-line{stroke:var(--accent)}.tr-pt{stroke:var(--accent)}
+.tr-hl{fill:var(--surface-2)}
+.tkey i.l{background:var(--accent)}
+.cd{border-radius:4px;background:color-mix(in srgb,var(--ink) calc(var(--h) * 14%),var(--surface-2))}
+.cd .amts .in{color:var(--ink);font-weight:700}
+.cd.today .d{background:var(--ink);color:var(--bg)}
+.cd.sel{box-shadow:inset 0 0 0 2px var(--ink)}
+.cd.su .d,.cal .wd.su{color:var(--accent)}
+.cd.today.su .d{color:var(--bg)}
+.heat i{border-radius:2px}
+.kpis{border:0;border-top:1px solid var(--ink);border-radius:0;background:var(--line-2);gap:1px;box-shadow:none}
+.kpi{background:var(--bg);padding:16px 0 18px}
+.kpi+.kpi{padding-left:16px}
+@media (max-width:719px){.kpi:nth-child(3){padding-left:0}}
+.kpi b{font-weight:700;letter-spacing:-.04em;font-size:24px}
+.ctable td{border-top:1px solid var(--line)}
+.ctable tfoot td{border-top:1px solid var(--ink)}
+.df.down{color:var(--ink)}
+.pickinfo{border-radius:0;background:none;border-top:1px solid var(--line-2);padding:12px 0 0}
+/* lists */
+.tx{border-radius:6px}
+.srow{border-radius:6px}
+.switch[aria-checked=true]{background:var(--ink)}
+.switch[aria-checked=true]::after{background:var(--bg)}
+.dbtn{border-radius:8px;background:var(--surface-2);font-weight:500}
+.dbtn.danger{color:var(--accent)}
+/* sheet & inputs */
+.sheet{background:var(--bg);border-radius:16px 16px 0 0}
+@media (min-width:720px){.sheet{border-radius:12px;border:1px solid var(--line-2);box-shadow:0 30px 80px -20px rgba(0,0,0,.35)}}
+.sh-f{background:var(--bg)}
+.sh-h h2{font-weight:700;letter-spacing:-.02em}
+.amt{border-bottom:2px solid var(--ink)}
+.amt input{font-weight:800;letter-spacing:-.05em;font-size:52px}
+.amt.inc input{color:var(--ink)}
+.amt .y{font-weight:600}
+.calc button{border-radius:6px;background:var(--surface-2);font-weight:500}
+.calc button[data-op="="]{background:var(--ink);color:var(--bg)}
+.qp{border-radius:6px;background:var(--surface-2);font-weight:500}
+.qp.on{background:var(--ink);color:var(--bg);box-shadow:none}
+.qp.on .qa{color:var(--bg);opacity:.7}
+.ctile{border-radius:8px}
+.ctile:has(input:checked){background:var(--ink);box-shadow:none}
+.ctile:has(input:checked) span{color:var(--bg);font-weight:600}
+.ctile:has(input:checked) .cico{background:var(--bg);color:var(--ink);transform:none}
+.fld input,.fld select{border-radius:6px;background:var(--bg)}
+.search input{border-radius:8px}
+.sel select{border-radius:6px}
+.mbtn{border-radius:6px}.mbtn.on{background:var(--ink);color:var(--bg)}
+.mbtn.now{box-shadow:inset 0 0 0 1.5px var(--accent)}
+#toast{border-radius:8px;background:var(--ink);color:var(--bg)}
+#toast.warn{background:var(--accent);color:#fff}
+/* onboarding & reminder */
+.onb{border-top:2px solid var(--ink);background:none;color:var(--ink)}
+.onb h2{font-size:clamp(34px,9vw,56px);line-height:1.08;font-weight:800;letter-spacing:-.05em;color:var(--ink);margin-bottom:14px}
+.onb p{color:var(--ink-2)}
+.onb .btn-p{background:var(--ink);color:var(--bg);box-shadow:none}
+.onb .btn-g{color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.remind{border:0;border-top:2px solid var(--accent);background:none;color:var(--ink)}
+.remind .t .i{color:var(--accent)}
+.remind .btn-p{box-shadow:none}
+.preview{border-radius:8px}
 </style>
 </head>
 <body>
-<div class="grain" aria-hidden="true"></div>
 <div class="app" id="app">
   <aside class="rail" aria-label="メインメニュー">
     <div class="wordmark">ノコスタ<i></i></div>
     <nav class="rail-nav" id="railNav"></nav>
     <button class="btn btn-p" data-act="add" style="margin:18px 4px 0"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>記録する</button>
-    <div class="rail-foot">データはこのブラウザの中だけに保存されます。登録は不要です。</div>
+    <div class="rail-foot">データはこのブラウザの中だけに保存されます。登録は不要です。<br><a href="about.html">ヘルプとプライバシー</a></div>
   </aside>
   <div class="main">
     <header class="topbar" id="topbar">
@@ -614,12 +751,12 @@ const ICONS = {
 };
 const CAT_ICONS = ['utensils', 'coffee', 'cart', 'house', 'zap', 'droplet', 'phone', 'wifi', 'train', 'car', 'fuel', 'plane', 'heart', 'shield', 'shirt', 'scissors', 'gamepad', 'music', 'play', 'book', 'grad', 'gift', 'baby', 'paw', 'dumbbell', 'receipt', 'briefcase', 'coins', 'wallet', 'trend', 'sparkle', 'tag'];
 const ic = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ICONS.tag}</svg>`;
-const PALETTE = ['#B5523B', '#C98A2E', '#A0892E', '#7E8F3A', '#2F7A6B', '#3F8A8C', '#3A6EA5', '#5D6290', '#9A5B8C', '#B9786A', '#8C6A4F', '#56636B'];
+const PALETTE = ['#FF5A36', '#FF9F1C', '#E8B500', '#7CB518', '#10A37F', '#00A6C8', '#2F6BFF', '#E0559A', '#B5651D', '#5E6472', '#0F8B8D', '#C2410C'];
 
 /* ---------- data ---------- */
 function defaultCategories() {
-  const E = [['food', '食費', 'utensils', '#B5523B'], ['daily', '日用品', 'cart', '#C98A2E'], ['house', '住居', 'house', '#8C6A4F'], ['util', '水道・光熱', 'zap', '#A0892E'], ['comm', '通信', 'phone', '#3A6EA5'], ['trans', '交通', 'train', '#3F8A8C'], ['med', '医療・健康', 'heart', '#B9786A'], ['cloth', '衣服・美容', 'shirt', '#9A5B8C'], ['hobby', '趣味・娯楽', 'gamepad', '#5D6290'], ['social', '交際費', 'gift', '#2F7A6B'], ['edu', '教育・書籍', 'book', '#7E8F3A'], ['sub', 'サブスク', 'play', '#56636B'], ['other', 'その他', 'tag', '#8A8478']];
-  const I = [['salary', '給与', 'briefcase', '#2F7A6B'], ['bonus', '賞与', 'sparkle', '#A0892E'], ['side', '副業', 'coins', '#3A6EA5'], ['inc_other', 'その他収入', 'wallet', '#8C6A4F']];
+  const E = [['food', '食費', 'utensils', '#FF5A36'], ['daily', '日用品', 'cart', '#FF9F1C'], ['house', '住居', 'house', '#B5651D'], ['util', '水道・光熱', 'zap', '#E8B500'], ['comm', '通信', 'phone', '#2F6BFF'], ['trans', '交通', 'train', '#00A6C8'], ['med', '医療・健康', 'heart', '#E0559A'], ['cloth', '衣服・美容', 'shirt', '#C2410C'], ['hobby', '趣味・娯楽', 'gamepad', '#0F8B8D'], ['social', '交際費', 'gift', '#10A37F'], ['edu', '教育・書籍', 'book', '#7CB518'], ['sub', 'サブスク', 'play', '#5E6472'], ['other', 'その他', 'tag', '#8A8A82']];
+  const I = [['salary', '給与', 'briefcase', '#10A37F'], ['bonus', '賞与', 'sparkle', '#E8B500'], ['side', '副業', 'coins', '#2F6BFF'], ['inc_other', 'その他収入', 'wallet', '#B5651D']];
   return [...E.map((c, k) => ({ id: c[0], type: 'expense', name: c[1], icon: c[2], color: c[3], budget: 0, order: k })),
           ...I.map((c, k) => ({ id: c[0], type: 'income', name: c[1], icon: c[2], color: c[3], budget: 0, order: k }))];
 }
@@ -750,7 +887,7 @@ function viewHome() {
     <div class="ghost" aria-hidden="true">${+ym.slice(5)}</div>
     <div class="hero-wrap">
       <div>
-        <div class="eyebrow">${ym.slice(0, 4)}年 ${+ym.slice(5)}月の収支</div>
+        <div class="eyebrow">${ym.slice(0, 4)}年${+ym.slice(5)}月 ・ ${s.bal < 0 ? '使いすぎた額' : '残せた額'}</div>
         <div class="big num ${s.bal < 0 ? 'neg' : ''}">${bigMoney(s.bal)}</div>
         <div class="sub">${tot ? (s.bal >= 0 ? `収入の ${s.inc ? Math.round(s.bal / s.inc * 100) : 0}% を残せています` : `支出が収入を ${yen(-s.bal)} 上回っています`) : 'この月の記録はまだありません'}</div>
         <div class="ratio" aria-hidden="true"><span class="r-inc" style="width:${ri}%"></span><span class="r-exp" style="width:${100 - ri}%"></span></div>
@@ -768,10 +905,10 @@ function viewHome() {
   if (!dt) donut = `<div class="empty">${S.donut === 'expense' ? '支出' : '収入'}の記録がありません<br><button class="btn btn-g btn-s" data-act="add">${ic('plus')}記録する</button></div>`;
   else {
     const r = 70, C = 2 * Math.PI * r, gap = dl.length > 1 ? 2.2 : 0; let off = 0;
-    const segs = dl.map(x => { const len = x.v / dt * C; const s = `<circle r="${r}" cx="90" cy="90" stroke="${x.cat.color}" stroke-width="24" stroke-dasharray="${Math.max(len - gap, .01)} ${C}" stroke-dashoffset="${-off}"/>`; off += len; return s; }).join('');
+    const segs = dl.map((x, i) => { const len = x.v / dt * C; const s = `<circle r="${r}" cx="90" cy="90" stroke="var(--g${Math.min(i, 7)})" stroke-width="22" stroke-dasharray="${Math.max(len - gap, .01)} ${C}" stroke-dashoffset="${-off}"/>`; off += len; return s; }).join('');
     donut = `<div class="donut-wrap"><div class="donut"><svg viewBox="0 0 180 180" role="img" aria-label="カテゴリ別の内訳グラフ">${segs}</svg>
       <div class="c"><small>${S.donut === 'expense' ? '支出合計' : '収入合計'}</small><b class="num">${yen(dt)}</b><small>${dl.length}カテゴリ</small></div></div>
-      <div class="legend">${dl.slice(0, 7).map(x => `<button class="lg" data-act="cat-records" data-id="${x.cat.id}"><span class="dot" style="--c:${x.cat.color}"></span><span class="n">${esc(x.cat.name)}</span><span class="p num">${(x.v / dt * 100).toFixed(1)}%</span><span class="v num">${yen(x.v)}</span></button>`).join('')}
+      <div class="legend">${dl.slice(0, 7).map((x, i) => `<button class="lg" data-act="cat-records" data-id="${x.cat.id}"><span class="dot sq" style="--c:var(--g${i})"></span><span class="n">${esc(x.cat.name)}</span><span class="p num">${(x.v / dt * 100).toFixed(1)}%</span><span class="v num">${yen(x.v)}</span></button>`).join('')}
       ${dl.length > 7 ? `<div class="lg" style="cursor:default"><span class="dot" style="--c:var(--line-2)"></span><span class="n muted">ほか ${dl.length - 7} カテゴリ</span><span></span><span class="v num">${yen(dl.slice(7).reduce((a, b) => a + b.v, 0))}</span></div>` : ''}</div></div>`;
   }
   const breakdown = `<section class="card"><div class="card-h"><h2><small>01</small>内訳</h2>
@@ -979,6 +1116,7 @@ function viewSettings() {
         <button class="dbtn danger" data-act="reset-all">${ic('trash')}<span><b>すべてのデータを削除</b><small>元に戻せません</small></span></button>
       </div>
       <p class="note">記録 ${db.txs.length.toLocaleString()} 件・カテゴリ ${db.categories.length} 件・固定費 ${db.recurring.length} 件（約 ${(bytes / 1024).toFixed(1)} KB）。データはこのブラウザの中にだけ保存され、外部には送信されません。ブラウザのデータを消去すると記録も消えるため、ときどきバックアップを保存してください。</p>
+      <p class="note"><a href="about.html">ヘルプとプライバシーポリシー</a></p>
     </section></div>`;
 }
 
@@ -1045,7 +1183,7 @@ function applyTheme() {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.documentElement.dataset.size = db.settings.size || 'm';
   document.documentElement.dataset.num = db.settings.numFont || 'mincho';
-  $('meta[name=theme-color]').content = dark ? '#11110F' : '#F3F0E8';
+  $('meta[name=theme-color]').content = dark ? '#0A0A0A' : '#FFFFFF';
   $('#themeQuick').innerHTML = ic(dark ? 'sun' : 'moon');
 }
 mq.addEventListener?.('change', () => { if (db.settings.theme === 'system') { applyTheme(); if (S.view === 'trend') drawTrend(); } });
