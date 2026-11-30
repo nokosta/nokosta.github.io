@@ -19,4 +19,4 @@
 ## ファイル
 - `index.html` … アプリ本体（1ファイル）
 - `sw.js` … オフライン用 Service Worker
-- `manifest.webmanifest`, `icons/` … ホーム画面用の設定とアイコン
+- `manifest.webmanifest`, `*.png` … ホーム画面用の設定とアイコン
