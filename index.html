@@ -1,0 +1,1286 @@
+<!doctype html>
+<html lang="ja" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F3F0E8">
+<meta name="description" content="登録不要・ブラウザだけで使えるシンプルな家計簿">
+<title>かる家計 — ブラウザで完結する家計簿</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="かる家計">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231B1A17'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23F3F0E8' font-family='serif'%3E%E5%AE%B6%3C/text%3E%3Ccircle cx='50' cy='14' r='5' fill='%23C0412A'/%3E%3C/svg%3E">
+<script>
+(function(){try{var d=JSON.parse(localStorage.getItem('karukakei:data:v1'));var t=(d&&d.settings&&d.settings.theme)||'system';var dark=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=dark?'dark':'light'}catch(e){}})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+html,body{background:var(--bg);color:var(--ink)}
+:root{
+  --bg:#F3F0E8; --surface:#FBF9F4; --surface-2:#ECE8DE; --ink:#1B1A17; --ink-2:#47443C; --muted:#6B675D;
+  --line:rgba(27,26,23,.10); --line-2:rgba(27,26,23,.18);
+  --income:#2C6A4D; --accent:#BF4128; --warn:#A86A12;
+  --hero-bg:#1B1A17; --hero-ink:#F3F0E8; --hero-mute:rgba(243,240,232,.58); --hero-line:rgba(243,240,232,.14); --hero-inc:#8CC6A3; --hero-neg:#F2876B;
+  --shadow:0 1px 0 rgba(27,26,23,.03),0 12px 32px -18px rgba(27,26,23,.22);
+  --font-ui:"Zen Kaku Gothic New",system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;
+  --font-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --ease:cubic-bezier(.22,1,.36,1); --ease-s:cubic-bezier(.4,0,.2,1);
+  --safe-b:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+[data-theme=dark]{
+  --bg:#11110F; --surface:#1A1A17; --surface-2:#25241F; --ink:#ECE8DF; --ink-2:#C9C4B8; --muted:#9C978B;
+  --line:rgba(236,232,223,.09); --line-2:rgba(236,232,223,.18);
+  --income:#86C29E; --accent:#E8694C; --warn:#E0A548;
+  --hero-bg:#201F1B; --hero-ink:#ECE8DF; --hero-mute:rgba(236,232,223,.56); --hero-line:rgba(236,232,223,.12); --hero-inc:#86C29E; --hero-neg:#F08A6E;
+  --shadow:0 1px 0 rgba(0,0,0,.2),0 16px 40px -20px rgba(0,0,0,.6);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.6 var(--font-ui);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overscroll-behavior-y:none}
+html.locked{overflow:hidden}
+::selection{background:var(--accent);color:#fff}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:10px}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+.grain{position:fixed;inset:0;pointer-events:none;z-index:200;opacity:.07;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+[data-theme=dark] .grain{mix-blend-mode:screen;opacity:.035;filter:invert(1)}
+
+/* ---------- layout ---------- */
+.app{min-height:100dvh}
+.rail{display:none}
+.main{padding:0 16px calc(96px + var(--safe-b));min-width:0}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;height:62px;margin:0 -16px 6px;padding:0 16px;background:color-mix(in srgb,var(--bg) 84%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.1);backdrop-filter:blur(14px) saturate(1.1);border-bottom:1px solid transparent;transition:border-color .25s}
+.topbar.scrolled{border-bottom-color:var(--line)}
+@supports (padding-top:env(safe-area-inset-top)){.topbar{padding-top:env(safe-area-inset-top);height:calc(62px + env(safe-area-inset-top))}}
+.ttl{flex:1;min-width:0;display:flex;align-items:center}
+.page-title{font:600 21px/1 var(--font-disp);letter-spacing:.04em;margin:0;white-space:nowrap}
+.wordmark{display:inline-flex;align-items:baseline;gap:2px;font:700 21px/1 var(--font-disp);letter-spacing:.06em;white-space:nowrap}
+.wordmark i{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block;transform:translateY(-12px)}
+.ttl .wordmark{display:none}
+.is-home .ttl .wordmark{display:inline-flex}.is-home .ttl .page-title{display:none}
+.monthnav{display:flex;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px}
+.monthnav[hidden]{display:none}
+.monthnav button{height:38px;min-width:38px;border-radius:999px;display:grid;place-items:center;transition:background .15s}
+.monthnav button:hover{background:var(--surface-2)}
+.monthnav .ml{padding:0 10px;font-weight:500;font-size:14.5px;white-space:nowrap}
+.topbar .top-add{display:none}
+.icon-btn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);transition:background .15s}
+.icon-btn:hover{background:var(--surface-2)}
+
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 8px calc(6px + var(--safe-b));background:color-mix(in srgb,var(--surface) 86%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);border-top:1px solid var(--line)}
+.tab{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:54px;font-size:10.5px;letter-spacing:.04em;color:var(--muted);border-radius:14px;transition:color .2s}
+.tab .i{width:22px;height:22px;transition:transform .25s var(--ease)}
+.tab[aria-current=page]{color:var(--ink);font-weight:500}
+.tab[aria-current=page] .i{stroke-width:2.1;transform:translateY(-1px)}
+.tab[aria-current=page]::before{content:"";position:absolute;top:2px;width:4px;height:4px;border-radius:50%;background:var(--accent)}
+.fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:31;width:60px;height:60px;border-radius:22px;background:var(--ink);color:var(--bg);display:grid;place-items:center;box-shadow:0 14px 30px -10px rgba(0,0,0,.45);transition:transform .25s var(--ease)}
+.fab .i{width:26px;height:26px;stroke-width:2}
+.fab:active{transform:scale(.92)}
+
+@media (min-width:960px){
+  .app{display:grid;grid-template-columns:248px minmax(0,1fr)}
+  .rail{display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100dvh;padding:30px 18px 24px;border-right:1px solid var(--line)}
+  .rail .wordmark{font-size:26px;padding:0 10px 30px}
+  .rail .wordmark i{transform:translateY(-15px)}
+  .rail-nav{display:flex;flex-direction:column;gap:2px}
+  .rnav{display:flex;align-items:center;gap:12px;height:46px;padding:0 12px;border-radius:14px;color:var(--ink-2);font-size:14.5px;transition:background .15s,color .15s;text-align:left}
+  .rnav:hover{background:var(--surface-2)}
+  .rnav[aria-current=page]{background:var(--surface);color:var(--ink);font-weight:500;box-shadow:inset 0 0 0 1px var(--line)}
+  .rnav[aria-current=page] .i{stroke-width:2.1}
+  .rail-foot{margin-top:auto;font-size:12px;color:var(--muted);padding:0 12px;line-height:1.7}
+  .tabbar,.fab{display:none}
+  .main{padding:0 48px 72px;max-width:1200px;width:100%;margin:0 auto}
+  .topbar{height:92px;margin:0 -48px 4px;padding:0 48px}
+  .page-title{font-size:30px}
+  .is-home .ttl .wordmark{display:none}.is-home .ttl .page-title{display:block}
+  .topbar .top-add{display:inline-flex}
+}
+
+/* ---------- components ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;font-size:14px;font-weight:500;white-space:nowrap;transition:transform .2s var(--ease),background .2s,opacity .2s}
+.btn:active{transform:scale(.97)}
+.btn .i{width:18px;height:18px}
+.btn-p{background:var(--ink);color:var(--bg)}
+.btn-p:hover{opacity:.9}
+.btn-g{background:transparent;box-shadow:inset 0 0 0 1px var(--line-2)}
+.btn-g:hover{background:var(--surface-2)}
+.btn-d{color:var(--accent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent)}
+.btn-d:hover{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.btn-s{min-height:36px;padding:0 14px;font-size:13px}
+.link{color:var(--ink-2);font-size:13px;display:inline-flex;align-items:center;gap:2px;min-height:36px;padding:0 4px;border-radius:8px}
+.link:hover{color:var(--ink)}
+.link .i{width:16px;height:16px}
+
+.seg{display:inline-flex;background:var(--surface-2);border-radius:999px;padding:3px;gap:2px}
+.seg button{min-height:34px;padding:0 15px;border-radius:999px;font-size:13px;color:var(--muted);transition:background .2s,color .2s;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);font-weight:500;box-shadow:0 1px 2px rgba(0,0,0,.1),0 0 0 1px var(--line)}
+.seg.full{display:flex}.seg.full button{flex:1}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:20px;box-shadow:var(--shadow);min-width:0}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;min-height:36px}
+.card-h h2{display:flex;align-items:baseline;gap:10px;margin:0;font:600 17px/1.3 var(--font-disp);letter-spacing:.04em}
+.card-h h2 small{font:500 10.5px/1 var(--font-ui);letter-spacing:.22em;color:var(--muted)}
+.grid{display:grid;gap:14px}
+.stack{display:grid;gap:14px}
+@media (min-width:960px){
+  .grid.cols{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
+  .span2{grid-column:1/-1}
+  .card{padding:26px 28px}
+}
+.muted{color:var(--muted)}
+.empty{padding:28px 8px;text-align:center;color:var(--muted);font-size:14px}
+.empty .btn{margin-top:14px}
+.cico{--c:#888;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--c) 15%,transparent);color:color-mix(in srgb,var(--c) 82%,var(--ink))}
+.cico .i{width:19px;height:19px}
+.cico.sm{width:30px;height:30px;border-radius:9px}.cico.sm .i{width:16px;height:16px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none;display:inline-block}
+
+/* hero */
+.hero{position:relative;overflow:hidden;background:var(--hero-bg);color:var(--hero-ink);border:0;padding:22px 20px 20px;border-radius:28px}
+.hero .ghost{position:absolute;right:-8px;top:-34px;font:700 190px/1 var(--font-disp);letter-spacing:-.06em;color:var(--hero-ink);opacity:.06;pointer-events:none;user-select:none}
+.hero .eyebrow{position:relative;display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.18em;color:var(--hero-mute)}
+.hero .eyebrow::before{content:"";width:18px;height:1px;background:currentColor}
+.hero .big{position:relative;margin:14px 0 2px;font:500 clamp(46px,13vw,88px)/1 var(--font-disp);letter-spacing:-.02em;white-space:nowrap}
+.hero .big .y{font-size:.46em;margin-right:.08em;vertical-align:.32em;opacity:.7}
+.hero .big .s{font-size:.6em;vertical-align:.12em;margin-right:.04em}
+.hero .big.neg{color:var(--hero-neg)}
+.hero .sub{position:relative;font-size:12.5px;color:var(--hero-mute)}
+.hero .split{position:relative;display:grid;grid-template-columns:1fr 1fr;margin-top:22px;border-top:1px solid var(--hero-line)}
+.hero .split>div{padding:14px 0 0}
+.hero .split>div+div{padding-left:16px;border-left:1px solid var(--hero-line)}
+.hero .lbl{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--hero-mute)}
+.hero .lbl .dot{width:7px;height:7px}
+.hero .val{display:block;margin-top:4px;font:500 clamp(20px,5.6vw,28px)/1.2 var(--font-disp);letter-spacing:-.01em}
+.hero .dl{display:block;margin-top:4px;font-size:11.5px;color:var(--hero-mute)}
+.hero .dl b{font-weight:500}
+.hero .dl .up{color:var(--hero-neg)}.hero .dl .down{color:var(--hero-inc)}
+.ratio{position:relative;display:flex;height:6px;margin-top:18px;border-radius:99px;overflow:hidden;background:var(--hero-line);gap:3px}
+.ratio span{display:block;height:100%;border-radius:99px;transform-origin:left;animation:grow 1s var(--ease) .2s both}
+.ratio .r-inc{background:var(--hero-inc)}.ratio .r-exp{background:var(--hero-ink);opacity:.75}
+@media (min-width:960px){
+  .hero{padding:34px 36px 30px}
+  .hero .ghost{font-size:300px;top:-62px;right:auto;left:44%;opacity:.05}
+  .hero-wrap{display:grid;grid-template-columns:1.3fr 1fr;gap:40px;align-items:end}
+  .hero .split{margin-top:0;border-top:0;grid-template-columns:1fr;gap:0}
+  .hero .split>div{padding:14px 0;border-top:1px solid var(--hero-line)}
+  .hero .split>div+div{padding-left:0;border-left:0}
+}
+
+/* donut */
+.donut-wrap{display:grid;grid-template-columns:1fr;gap:18px;align-items:center}
+.donut{position:relative;width:min(220px,62vw);aspect-ratio:1;margin:0 auto}
+.donut svg{width:100%;height:100%;transform:rotate(-90deg);animation:spinIn .9s var(--ease) both}
+.donut circle{fill:none;transition:opacity .2s}
+.donut .c{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.donut .c small{font-size:11.5px;color:var(--muted);letter-spacing:.12em}
+.donut .c b{font:500 24px/1.25 var(--font-disp);letter-spacing:-.01em}
+.legend{display:grid;gap:2px}
+.lg{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:10px;min-height:44px;padding:4px 8px;border-radius:12px;text-align:left;width:100%}
+.lg:hover{background:var(--surface-2)}
+.lg .n{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg .p{font-size:12px;color:var(--muted);min-width:36px;text-align:right}
+.lg .v{font-size:14px;font-weight:500;min-width:72px;text-align:right}
+@media (min-width:600px){.donut-wrap{grid-template-columns:200px 1fr;gap:28px}.donut{width:200px}}
+
+/* compare bars */
+.cmp{display:grid;gap:12px}
+.cmp-row{display:grid;grid-template-columns:92px 1fr;gap:4px 12px;align-items:center}
+.cmp-row .n{display:flex;align-items:center;gap:7px;font-size:13px;white-space:nowrap;overflow:hidden}
+.cmp-row .n span{overflow:hidden;text-overflow:ellipsis}
+.cmp-bars{display:grid;gap:4px}
+.cmp-bars div{display:flex;align-items:center;gap:8px;font-size:12px}
+.cmp-bars i{display:block;height:9px;border-radius:99px;background:var(--c);transform-origin:left;animation:grow .9s var(--ease) both;min-width:3px}
+.cmp-bars .pv i{background:transparent;box-shadow:inset 0 0 0 1.2px color-mix(in srgb,var(--ink) 35%,transparent);height:7px}
+.cmp-bars .pv{color:var(--muted)}
+.cmp-key{display:flex;gap:14px;font-size:11.5px;color:var(--muted)}
+.cmp-key span{display:inline-flex;align-items:center;gap:6px}
+.cmp-key i{width:14px;height:7px;border-radius:9px;background:var(--ink);display:inline-block}
+.cmp-key i.o{background:transparent;box-shadow:inset 0 0 0 1.2px color-mix(in srgb,var(--ink) 40%,transparent)}
+
+/* budget */
+.bud-total{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
+.bud-total b{font:500 22px/1.2 var(--font-disp)}
+.bud-list{display:grid;gap:16px;margin-top:16px}
+.bud{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center}
+.bud .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13.5px}
+.bud .top span:last-child{color:var(--muted);font-size:12.5px;white-space:nowrap}
+.bud .top b{color:var(--ink);font-weight:500}
+.bud .cico{grid-row:span 2}
+.bar{position:relative;height:8px;border-radius:99px;background:var(--surface-2)}
+.bar>i{position:absolute;left:0;top:0;bottom:0;border-radius:inherit;background:var(--c,var(--ink));transform-origin:left;animation:grow 1s var(--ease) .1s both}
+.bar .pace{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;border-radius:2px;background:var(--ink);opacity:.32}
+.bud .rem{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:4px}
+.bud.warn .bar>i{background:var(--warn)}.bud.warn .rem{color:var(--warn)}
+.bud.over .bar>i{background:var(--accent)}.bud.over .rem{color:var(--accent);font-weight:500}
+.bud.over .top b{color:var(--accent)}
+.rem .i{width:14px;height:14px}
+.pace-key{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted)}
+.pace-key i{width:2px;height:12px;background:var(--ink);opacity:.35;border-radius:2px}
+
+/* tx list */
+.txl{display:grid}
+.tx{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 8px;margin:0 -8px;width:calc(100% + 16px);border-radius:14px;text-align:left;transition:background .15s}
+.tx:hover{background:var(--surface-2)}
+.tx .t{flex:1;min-width:0}
+.tx .t b{display:block;font-weight:500;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx .t small{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.tx .t small .i{width:12px;height:12px}
+.tx .a{font-size:15px;font-weight:500;white-space:nowrap}
+.a.inc{color:var(--income)}
+.dgroup{padding-top:6px}
+.dgroup+.dgroup{margin-top:8px;border-top:1px solid var(--line);padding-top:12px}
+.dhead{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--muted);padding:0 0 2px}
+.dhead b{font:600 15px var(--font-disp);color:var(--ink);letter-spacing:.03em;margin-right:6px}
+
+/* calendar */
+.cal-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
+.cal-sum div{display:grid;gap:2px}
+.cal-sum small{font-size:11.5px;color:var(--muted);letter-spacing:.08em}
+.cal-sum b{font:500 19px/1.2 var(--font-disp)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .wd{text-align:center;font-size:11px;color:var(--muted);padding:4px 0 6px;letter-spacing:.1em}
+.cal .wd.su{color:var(--accent)}
+.cd{--h:0;position:relative;display:flex;flex-direction:column;align-items:stretch;min-height:66px;padding:6px 5px 5px;border-radius:12px;background:color-mix(in srgb,var(--accent) calc(var(--h) * 16%),var(--surface-2));text-align:left;transition:transform .2s var(--ease),box-shadow .2s;overflow:hidden}
+.cd:hover{box-shadow:inset 0 0 0 1px var(--line-2)}
+.cd.blank{background:transparent;pointer-events:none}
+.cd .d{font-size:12.5px;font-weight:500;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;margin:-2px 0 0 -2px}
+.cd.su .d{color:var(--accent)}
+.cd.today .d{background:var(--ink);color:var(--bg)}
+.cd.sel{box-shadow:inset 0 0 0 2px var(--ink)}
+.cd .amts{margin-top:auto;display:grid;gap:0;text-align:right;font-size:10px;line-height:1.35;letter-spacing:-.02em}
+.cd .amts span{white-space:nowrap;overflow:hidden;text-overflow:clip}
+.cd .amts .in{color:var(--income);font-weight:500}
+.cd .amts .ex{color:var(--ink-2)}
+.cd .rp{position:absolute;top:7px;right:6px;width:5px;height:5px;border-radius:50%;background:var(--ink);opacity:.4}
+.cal-leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:11.5px;color:var(--muted);align-items:center}
+.cal-leg span{display:inline-flex;align-items:center;gap:6px}
+.heat{display:inline-flex;gap:2px}.heat i{width:12px;height:12px;border-radius:3px;display:inline-block}
+@media (min-width:960px){.cd{min-height:92px;padding:9px 10px 8px}.cd .amts{font-size:12px}.cd .d{font-size:13.5px;width:28px;height:28px}}
+
+/* records */
+.search{position:relative;display:flex;align-items:center}
+.search .i{position:absolute;left:16px;color:var(--muted);pointer-events:none}
+.search input{width:100%;height:50px;padding:0 44px 0 46px;border-radius:16px;border:1px solid var(--line-2);background:var(--surface);font-size:16px;outline:none;transition:border-color .2s,box-shadow .2s}
+.search input:focus{border-color:var(--ink);box-shadow:0 0 0 4px color-mix(in srgb,var(--ink) 8%,transparent)}
+.search .clr{position:absolute;right:6px}
+.search .clr[hidden]{display:none}
+.search input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sel{position:relative}
+.sel select{appearance:none;-webkit-appearance:none;height:40px;padding:0 36px 0 14px;border-radius:999px;border:1px solid var(--line-2);background:var(--surface);font-size:13px;cursor:pointer;max-width:200px}
+.sel .i{position:absolute;right:12px;top:50%;width:16px;height:16px;transform:translateY(-50%) rotate(90deg);pointer-events:none;color:var(--muted)}
+.rsum{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;color:var(--muted);padding:2px 2px 0}
+.rsum b{color:var(--ink);font-weight:500}
+mark{background:color-mix(in srgb,var(--warn) 28%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+
+/* trend */
+.trend-host{position:relative;width:100%;margin:0 -4px}
+.trend-host svg{display:block;overflow:visible}
+.tr-grid{stroke:var(--line);stroke-width:1}
+.tr-zero{stroke:var(--line-2);stroke-width:1}
+.tr-txt{fill:var(--muted);font:11px var(--font-ui)}
+.tr-txt.on{fill:var(--ink);font-weight:700}
+.tr-inc{fill:var(--income)}
+.tr-exp{fill:var(--ink);opacity:.78}
+.tr-bar{transform-box:fill-box;transform-origin:50% 100%;animation:growY .8s var(--ease) both}
+.tr-line{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:2000;stroke-dashoffset:2000;animation:draw 1.4s var(--ease) .3s forwards}
+.tr-pt{fill:var(--surface);stroke:var(--accent);stroke-width:2}
+.tr-hl{fill:var(--surface-2)}
+.tr-hit{fill:transparent;cursor:pointer}
+.tr-hit:focus-visible{outline:none;stroke:var(--ink);stroke-width:1.5}
+.tkey{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:11.5px;color:var(--muted)}
+.tkey span{display:inline-flex;align-items:center;gap:6px}
+.tkey i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.tkey i.l{height:2px;width:16px;border-radius:2px;background:var(--accent)}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:24px;overflow:hidden;box-shadow:var(--shadow)}
+.kpi{background:var(--surface);padding:18px 20px;display:grid;gap:3px}
+.kpi small{font-size:11.5px;color:var(--muted);letter-spacing:.06em}
+.kpi b{font:500 20px/1.25 var(--font-disp);letter-spacing:-.01em;white-space:nowrap}
+@media (min-width:720px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.ctable{width:100%;border-collapse:collapse;font-size:13px}
+.ctable th{font-weight:500;font-size:11px;color:var(--muted);text-align:right;padding:0 0 8px;letter-spacing:.06em;white-space:nowrap}
+.ctable th:first-child{text-align:left}
+.ctable td{padding:9px 0;border-top:1px solid var(--line);text-align:right;white-space:nowrap;vertical-align:middle}
+.ctable td:first-child{text-align:left;white-space:normal}
+.ctable td+td,.ctable th+th{padding-left:10px}
+.ctable .cn{display:flex;align-items:center;gap:8px}
+.ctable .df{display:block;font-size:11px;margin-top:1px}
+.df.up{color:var(--accent)}.df.down{color:var(--income)}.df.eq{color:var(--muted)}
+.ctable tfoot td{font-weight:700;border-top:1px solid var(--line-2)}
+.pickinfo{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;padding:12px 14px;border-radius:14px;background:var(--surface-2);font-size:13px;margin-top:6px}
+.pickinfo b{font:600 15px var(--font-disp)}
+
+/* settings */
+.srow{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px;margin:0 -8px;width:calc(100% + 16px);border-radius:14px;text-align:left}
+button.srow:hover,.srow.clk:hover{background:var(--surface-2)}
+.srow .t{flex:1;min-width:0}
+.srow .t b{display:block;font-weight:500;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .t small{display:block;font-size:12px;color:var(--muted)}
+.srow .chev{color:var(--muted);width:18px;height:18px}
+.srow+.srow{border-top:1px solid var(--line);border-radius:0}
+.srow+.srow:hover{border-radius:14px;border-top-color:transparent}
+.switch{position:relative;width:48px;height:28px;border-radius:99px;background:var(--line-2);transition:background .25s;flex:none}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .25s var(--ease)}
+.switch[aria-checked=true]{background:var(--income)}
+.switch[aria-checked=true]::after{transform:translateX(20px)}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dbtn{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:16px;border-radius:18px;background:var(--surface-2);text-align:left;min-height:96px;transition:transform .2s var(--ease),background .2s}
+.dbtn:hover{background:color-mix(in srgb,var(--surface-2) 70%,var(--line-2))}
+.dbtn:active{transform:scale(.98)}
+.dbtn b{font-weight:500;font-size:14px;line-height:1.35}
+.dbtn small{display:block;font-size:11.5px;color:var(--muted);font-weight:400;margin-top:2px}
+.dbtn.danger{color:var(--accent)}
+.note{font-size:12.5px;color:var(--muted);line-height:1.75;margin:14px 0 0}
+.onb{position:relative;overflow:hidden}
+.onb h2{font:600 24px/1.4 var(--font-disp);margin:0 0 8px;letter-spacing:.03em}
+.onb p{margin:0 0 18px;color:var(--ink-2);font-size:14px}
+.onb .acts{display:flex;flex-wrap:wrap;gap:10px}
+
+/* sheet */
+.sheet-wrap{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.sheet-bd{position:absolute;inset:0;background:rgba(14,13,11,.45);opacity:0;transition:opacity .28s var(--ease-s)}
+.sheet{position:relative;width:100%;max-width:560px;max-height:92dvh;overflow:auto;overscroll-behavior:contain;background:var(--surface);border-radius:28px 28px 0 0;padding:6px 20px calc(20px + var(--safe-b));transform:translateY(100%);transition:transform .38s var(--ease);box-shadow:0 -10px 40px -10px rgba(0,0,0,.3)}
+.sheet-wrap.open .sheet-bd{opacity:1}.sheet-wrap.open .sheet{transform:none}
+.sheet-wrap.closing .sheet-bd{opacity:0}
+.sheet-wrap.closing .sheet{transform:translateY(100%);transition:transform .22s var(--ease-s)}
+.grab{width:40px;height:5px;border-radius:9px;background:var(--line-2);margin:4px auto 6px}
+.sh-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0 10px}
+.sh-h h2{margin:0;font:600 19px/1.3 var(--font-disp);letter-spacing:.04em}
+.sh-b{display:grid;gap:16px}
+.sh-f{display:flex;gap:10px;justify-content:flex-end;padding-top:6px;position:sticky;bottom:calc(-20px - var(--safe-b));background:var(--surface);margin:0 -20px;padding:12px 20px calc(4px);}
+.sh-f .grow{flex:1}
+@media (min-width:720px){
+  .sheet-wrap{align-items:center;padding:24px}
+  .sheet{border-radius:28px;opacity:0;transform:translateY(18px) scale(.985);transition:transform .34s var(--ease),opacity .22s;padding:14px 28px 24px}
+  .sheet-wrap.open .sheet{opacity:1}
+  .sheet-wrap.closing .sheet{opacity:0;transform:translateY(10px) scale(.99)}
+  .grab{display:none}
+  .sh-f{bottom:-24px;margin:0 -28px;padding:14px 28px 4px}
+}
+.amt{display:flex;align-items:baseline;justify-content:center;gap:6px;padding:10px 0 12px;border-bottom:1.5px solid var(--line-2);transition:border-color .2s}
+.amt:focus-within{border-color:var(--ink)}
+.amt .y{font:500 26px var(--font-disp);color:var(--muted)}
+.amt input{width:100%;max-width:300px;border:0;background:none;outline:none;text-align:center;font:500 46px/1.1 var(--font-disp);letter-spacing:-.01em;padding:0}
+.amt input::placeholder{color:var(--line-2)}
+@supports (field-sizing:content){.amt input{field-sizing:content;width:auto;min-width:1ch;max-width:calc(100% - 40px);text-align:left}}
+.grid.cal-layout{align-items:start}
+@media (min-width:960px){.grid.cal-layout{grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr)}.cal-layout>.card:last-child{position:sticky;top:110px}}
+.amt.inc input{color:var(--income)}
+.fld{display:grid;gap:6px;font-size:12.5px;color:var(--muted);min-width:0}
+.fld>span{letter-spacing:.06em}
+.fld input,.fld select{height:48px;width:100%;padding:0 14px;border-radius:14px;border:1px solid var(--line-2);background:var(--bg);color:var(--ink);font-size:16px;outline:none;transition:border-color .2s,box-shadow .2s;min-width:0}
+.fld select{appearance:none;-webkit-appearance:none;background-image:none}
+.fld input:focus,.fld select:focus{border-color:var(--ink);box-shadow:0 0 0 4px color-mix(in srgb,var(--ink) 8%,transparent)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.err{color:var(--accent);font-size:12.5px;min-height:0;display:flex;align-items:center;gap:6px}
+.err:empty{display:none}
+.err .i{width:14px;height:14px}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{font-size:12.5px;color:var(--muted);letter-spacing:.06em;margin-bottom:8px;padding:0}
+.catgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+@media (min-width:480px){.catgrid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.ctile{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 2px 8px;border-radius:16px;cursor:pointer;transition:background .15s,box-shadow .15s;text-align:center}
+.ctile input{position:absolute;opacity:0;pointer-events:none}
+.ctile span{font-size:11.5px;line-height:1.25;color:var(--ink-2);word-break:keep-all;overflow-wrap:anywhere}
+.ctile:hover{background:var(--surface-2)}
+.ctile:has(input:checked){background:color-mix(in srgb,var(--c) 13%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 70%,transparent)}
+.ctile:has(input:checked) span{color:var(--ink);font-weight:500}
+.ctile:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:1px}
+.icongrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+@media (min-width:480px){.icongrid{grid-template-columns:repeat(8,minmax(0,1fr))}}
+.itile{position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:14px;cursor:pointer;color:var(--ink-2);transition:background .15s}
+.itile input{position:absolute;opacity:0;pointer-events:none}
+.itile:hover{background:var(--surface-2)}
+.itile:has(input:checked){background:var(--ink);color:var(--bg)}
+.itile:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:1px}
+.swatches{display:flex;flex-wrap:wrap;gap:8px}
+.sw{position:relative;width:36px;height:36px;border-radius:50%;cursor:pointer;background:var(--c);display:grid;place-items:center}
+.sw input{position:absolute;opacity:0;pointer-events:none}
+.sw:has(input:checked){box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--c)}
+.sw:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:4px}
+.sw.custom{background:conic-gradient(from 0deg,#B5523B,#C98A2E,#7E8F3A,#2F7A6B,#3A6EA5,#9A5B8C,#B5523B)}
+.sw.custom input[type=color]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;pointer-events:auto}
+.preview{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--surface-2)}
+.preview b{font-weight:500}
+.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mbtn{height:56px;border-radius:16px;background:var(--surface-2);font-size:15px;transition:background .15s}
+.mbtn:hover{box-shadow:inset 0 0 0 1px var(--line-2)}
+.mbtn.on{background:var(--ink);color:var(--bg);font-weight:500}
+.mbtn.now{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.mbtn.on.now{box-shadow:none}
+.mbtn small{display:block;font-size:10px;opacity:.7;margin-top:-2px}
+.ynav{display:flex;align-items:center;justify-content:center;gap:16px;font:600 22px var(--font-disp);padding:4px 0 6px}
+.confirm-msg{font-size:14.5px;line-height:1.75;color:var(--ink-2);margin:0}
+
+/* toast */
+#toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-b));z-index:80;display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100% - 32px);padding:12px 14px 12px 18px;border-radius:16px;background:var(--ink);color:var(--bg);font-size:14px;box-shadow:0 16px 36px -12px rgba(0,0,0,.45);transform:translate(-50%,20px);opacity:0;pointer-events:none;transition:transform .35s var(--ease),opacity .25s}
+#toast.show{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+#toast.warn{background:var(--accent);color:#fff}
+#toast button{font-weight:700;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--bg) 16%,transparent);white-space:nowrap}
+#toast .i{width:18px;height:18px}
+@media (min-width:960px){#toast{bottom:32px}}
+
+/* motion */
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes growY{from{transform:scaleY(0)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes spinIn{from{opacity:0;transform:rotate(-150deg) scale(.92)}}
+.enter>*{animation:rise .7s var(--ease) both}
+.enter>*:nth-child(2){animation-delay:.06s}.enter>*:nth-child(3){animation-delay:.12s}.enter>*:nth-child(4){animation-delay:.18s}.enter>*:nth-child(5){animation-delay:.24s}.enter>*:nth-child(n+6){animation-delay:.3s}
+.enter .grid>*{animation:rise .7s var(--ease) both}
+.enter .grid>*:nth-child(2){animation-delay:.08s}.enter .grid>*:nth-child(3){animation-delay:.14s}.enter .grid>*:nth-child(4){animation-delay:.2s}.enter .grid>*:nth-child(n+5){animation-delay:.26s}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}.tr-line{stroke-dashoffset:0}}
+</style>
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+<div class="app" id="app">
+  <aside class="rail" aria-label="メインメニュー">
+    <div class="wordmark">かる家計<i></i></div>
+    <nav class="rail-nav" id="railNav"></nav>
+    <button class="btn btn-p" data-act="add" style="margin:18px 4px 0"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>記録する</button>
+    <div class="rail-foot">データはこのブラウザの中だけに保存されます。登録は不要です。</div>
+  </aside>
+  <div class="main">
+    <header class="topbar" id="topbar">
+      <div class="ttl"><span class="wordmark">かる家計<i></i></span><h1 class="page-title" id="pageTitle">ホーム</h1></div>
+      <div class="monthnav" id="monthnav">
+        <button data-act="month" data-d="-1" aria-label="前の月"></button>
+        <button class="ml num" data-act="monthpick" id="mlabel" aria-label="月を選ぶ"></button>
+        <button data-act="month" data-d="1" aria-label="次の月"></button>
+      </div>
+      <button class="icon-btn" data-act="theme-quick" id="themeQuick" aria-label="ライト／ダークを切り替え"></button>
+      <button class="btn btn-p btn-s top-add" data-act="add"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>記録する</button>
+    </header>
+    <main id="view" tabindex="-1"></main>
+  </div>
+</div>
+<nav class="tabbar" id="tabbar" aria-label="メインメニュー"></nav>
+<button class="fab" data-act="add" aria-label="収支を記録する"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+<div id="sheet-root"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+
+<script>
+'use strict';
+/* =========================================================
+   かる家計 — single-file household budget app
+   Data: localStorage['karukakei:data:v1']
+   ========================================================= */
+const STORE = 'karukakei:data:v1';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const pad = n => String(n).padStart(2, '0');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = n => Math.round(Math.abs(n)).toLocaleString('ja-JP');
+const yen = n => '¥' + fmt(n);
+const signed = n => (n < 0 ? '−' : n > 0 ? '+' : '') + yen(n);
+const compact = n => { n = Math.abs(n); if (n >= 10000) { const v = n / 10000; return (v >= 10 ? Math.round(v) : Math.round(v * 10) / 10) + '万'; } return n.toLocaleString('ja-JP'); };
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function todayStr() { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+const ymOf = d => d.slice(0, 7);
+function ymAdd(ym, n) { let [y, m] = ym.split('-').map(Number); m += n; y += Math.floor((m - 1) / 12); m = ((m - 1) % 12 + 12) % 12 + 1; return `${y}-${pad(m)}`; }
+function daysIn(ym) { const [y, m] = ym.split('-').map(Number); return new Date(y, m, 0).getDate(); }
+function ymLabel(ym) { const [y, m] = ym.split('-'); return `${y}年${+m}月`; }
+const WD = ['日', '月', '火', '水', '木', '金', '土'];
+function dayLabel(d) { const [y, m, dd] = d.split('-').map(Number); const w = new Date(y, m - 1, dd).getDay(); return { md: `${m}月${dd}日`, w: WD[w] }; }
+
+/* ---------- icons ---------- */
+const P = d => `<path d="${d}"/>`;
+const ICONS = {
+  home: P('M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1h-4.5v-6h-6v6H4.5a1 1 0 0 1-1-1z'),
+  calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/>' + P('M3.5 10h17M8 3v4M16 3v4'),
+  list: P('M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01'),
+  chart: P('M4 20h16M7 16.5v-5M12 16.5V6.5M17 16.5v-8'),
+  sliders: P('M4 7h8M16 7h4M4 12h3M11 12h9M4 17h11M19 17h1') + '<circle cx="14" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>',
+  plus: P('M12 5v14M5 12h14'),
+  chevL: P('m15 18-6-6 6-6'), chevR: P('m9 18 6-6-6-6'),
+  search: '<circle cx="11" cy="11" r="6.5"/>' + P('m20 20-4.2-4.2'),
+  x: P('M18 6 6 18M6 6l12 12'),
+  trash: P('M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4.5h6V7'),
+  pencil: P('M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4'),
+  repeat: P('m17 2.5 3.5 3.5L17 9.5M3.5 11V9.5A3.5 3.5 0 0 1 7 6h13.5M7 21.5 3.5 18 7 14.5M20.5 13v1.5A3.5 3.5 0 0 1 17 18H3.5'),
+  download: P('M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4 20.5h16'),
+  upload: P('M12 20.5v-11M7.5 14 12 9.5l4.5 4.5M4 3.5h16'),
+  sun: '<circle cx="12" cy="12" r="4"/>' + P('M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4'),
+  moon: P('M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z'),
+  alert: P('M12 3.5 2.5 20h19zM12 10v4.5M12 17.2h.01'),
+  check: P('m5 12.5 4.5 4.5L19 7.5'),
+  sparkle: P('M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z'),
+  db: '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.5"/>' + P('M4.5 5.5v13c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-13M4.5 12c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5'),
+  // category icons
+  utensils: P('M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2 1-3.5 3.5-3.5 7v3.5H17'),
+  cart: '<circle cx="9" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/>' + P('M2.5 3.5h3l2.4 11.2a1.5 1.5 0 0 0 1.5 1.3h8.3a1.5 1.5 0 0 0 1.5-1.2l1.3-7.3H6.3'),
+  house: P('M4 10.5 12 4l8 6.5V20H4zM10 20v-5h4v5'),
+  zap: P('M13 2.5 4.5 14H11l-1 7.5L18.5 10H12z'),
+  phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/>' + P('M11 18.5h2'),
+  train: '<rect x="5" y="3" width="14" height="13" rx="3"/>' + P('M5 10h14M8.5 13h.01M15.5 13h.01M8 16l-2 4.5M16 16l2 4.5'),
+  heart: P('M12 20s-7.5-4.4-7.5-10A4.2 4.2 0 0 1 12 7.3 4.2 4.2 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10z'),
+  shirt: P('M8.5 3.5 3.5 6.5l2 4 2-1v11h9v-11l2 1 2-4-5-3c0 1.6-1.6 3-3.5 3s-3.5-1.4-3.5-3z'),
+  gamepad: '<rect x="2.5" y="6" width="19" height="12" rx="5"/>' + P('M6.5 12h4M8.5 10v4M15 11h.01M17.5 13h.01'),
+  gift: '<rect x="3.5" y="8" width="17" height="4" rx="1"/>' + P('M5 12v8.5h14V12M12 8v12.5M12 8S10.5 3.5 8 4.6 8 8 12 8M12 8s1.5-4.5 4-3.4S16 8 12 8'),
+  book: P('M4.5 19V5.5a2 2 0 0 1 2-2h13v14h-13a2 2 0 0 0-2 2 2 2 0 0 0 2 2h13'),
+  play: '<rect x="2.5" y="5" width="19" height="14" rx="3"/>' + P('M10 9.3v5.4l4.6-2.7z'),
+  tag: P('M3.5 12V3.5H12l8.5 8.5-8.5 8.5z') + '<circle cx="8" cy="8" r="1.3"/>',
+  briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/>' + P('M8.5 7V5a1.5 1.5 0 0 1 1.5-1.5h4A1.5 1.5 0 0 1 15.5 5v2M3 13h18'),
+  coins: '<ellipse cx="9" cy="7" rx="5.5" ry="2.5"/>' + P('M3.5 7v4c0 1.4 2.5 2.5 5.5 2.5M3.5 11v4c0 1.4 2.5 2.5 5.5 2.5') + '<ellipse cx="15" cy="13" rx="5.5" ry="2.5"/>' + P('M9.5 13v4c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5v-4'),
+  wallet: '<rect x="3" y="6" width="18" height="14" rx="2.5"/>' + P('M3 10h18M16.5 15h.01M6 6l9-3 1.5 3'),
+  car: P('M3.5 16.5v-3l2-5h13l2 5v3M3.5 16.5h17') + '<circle cx="7.5" cy="17" r="1.8"/><circle cx="16.5" cy="17" r="1.8"/>',
+  coffee: P('M4.5 9h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM16.5 11h1.5a2.5 2.5 0 0 1 0 5h-1.5M8.5 3v3M12.5 3v3'),
+  scissors: '<circle cx="6" cy="6.5" r="2.5"/><circle cx="6" cy="17.5" r="2.5"/>' + P('M8 8 20 18M8 16 20 6'),
+  droplet: P('M12 3.5s6 6.4 6 10.8a6 6 0 0 1-12 0c0-4.4 6-10.8 6-10.8z'),
+  music: P('M9 18V5.5l11-2V16') + '<circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  grad: P('M2.5 9.5 12 5l9.5 4.5L12 14zM6.5 11.5v4.5c0 1.4 2.5 3 5.5 3s5.5-1.6 5.5-3v-4.5'),
+  trend: P('m3.5 17 6-6 4 4 7-7.5M15 7.5h5.5V13'),
+  wifi: P('M2.5 8.5a14 14 0 0 1 19 0M5.5 12a9.5 9.5 0 0 1 13 0M8.8 15.4a4.8 4.8 0 0 1 6.4 0M12 19h.01'),
+  dumbbell: P('M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11'),
+  baby: '<circle cx="12" cy="12" r="8.5"/>' + P('M9 10h.01M15 10h.01M9.5 14.5a3.5 3.5 0 0 0 5 0'),
+  paw: '<circle cx="7" cy="9" r="1.8"/><circle cx="11" cy="6" r="1.8"/><circle cx="15.5" cy="7" r="1.8"/><circle cx="18" cy="11" r="1.8"/>' + P('M8 17.5c0-2.5 2-5 4.5-5s4.5 2.5 4 4.8c-.4 1.8-2.4 1.7-4 1.2-1.7-.5-4.5.7-4.5-1z'),
+  plane: P('M10.5 13.5 3 10.5l1.5-1.5 7.5 1 4-4.5c1-1 2.5-1.5 3.5-.5s.5 2.5-.5 3.5L14.5 12.5l1 7.5L14 21.5l-3-7.5-3.5 3V19l-2-2 1.5-1.5h2z'),
+  shield: P('M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6z'),
+  receipt: P('M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3'),
+  fuel: P('M4.5 20.5V5a1.5 1.5 0 0 1 1.5-1.5h6A1.5 1.5 0 0 1 13.5 5v15.5M3 20.5h12M4.5 10h9M13.5 8l3.5 2v7a1.5 1.5 0 0 0 3 0V8l-2.5-2.5')
+};
+const CAT_ICONS = ['utensils', 'coffee', 'cart', 'house', 'zap', 'droplet', 'phone', 'wifi', 'train', 'car', 'fuel', 'plane', 'heart', 'shield', 'shirt', 'scissors', 'gamepad', 'music', 'play', 'book', 'grad', 'gift', 'baby', 'paw', 'dumbbell', 'receipt', 'briefcase', 'coins', 'wallet', 'trend', 'sparkle', 'tag'];
+const ic = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ICONS.tag}</svg>`;
+const PALETTE = ['#B5523B', '#C98A2E', '#A0892E', '#7E8F3A', '#2F7A6B', '#3F8A8C', '#3A6EA5', '#5D6290', '#9A5B8C', '#B9786A', '#8C6A4F', '#56636B'];
+
+/* ---------- data ---------- */
+function defaultCategories() {
+  const E = [['food', '食費', 'utensils', '#B5523B'], ['daily', '日用品', 'cart', '#C98A2E'], ['house', '住居', 'house', '#8C6A4F'], ['util', '水道・光熱', 'zap', '#A0892E'], ['comm', '通信', 'phone', '#3A6EA5'], ['trans', '交通', 'train', '#3F8A8C'], ['med', '医療・健康', 'heart', '#B9786A'], ['cloth', '衣服・美容', 'shirt', '#9A5B8C'], ['hobby', '趣味・娯楽', 'gamepad', '#5D6290'], ['social', '交際費', 'gift', '#2F7A6B'], ['edu', '教育・書籍', 'book', '#7E8F3A'], ['sub', 'サブスク', 'play', '#56636B'], ['other', 'その他', 'tag', '#8A8478']];
+  const I = [['salary', '給与', 'briefcase', '#2F7A6B'], ['bonus', '賞与', 'sparkle', '#A0892E'], ['side', '副業', 'coins', '#3A6EA5'], ['inc_other', 'その他収入', 'wallet', '#8C6A4F']];
+  return [...E.map((c, k) => ({ id: c[0], type: 'expense', name: c[1], icon: c[2], color: c[3], budget: 0, order: k })),
+          ...I.map((c, k) => ({ id: c[0], type: 'income', name: c[1], icon: c[2], color: c[3], budget: 0, order: k }))];
+}
+const freshDB = () => ({ v: 1, categories: defaultCategories(), txs: [], recurring: [], settings: { theme: 'system', onboarded: false } });
+let db;
+function load() {
+  try { db = JSON.parse(localStorage.getItem(STORE)); } catch (e) { db = null; }
+  if (!db || !Array.isArray(db.categories) || !Array.isArray(db.txs)) db = freshDB();
+  db.recurring = db.recurring || []; db.settings = Object.assign({ theme: 'system' }, db.settings || {});
+}
+function save() {
+  try { localStorage.setItem(STORE, JSON.stringify(db)); }
+  catch (e) { toast('保存できませんでした（容量不足の可能性）', { kind: 'warn' }); }
+}
+const catById = id => db.categories.find(c => c.id === id) || { id, name: '未分類', icon: 'tag', color: '#8A8478', type: 'expense', budget: 0 };
+const catsOf = type => db.categories.filter(c => c.type === type).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+const monthTx = ym => db.txs.filter(t => t.date.startsWith(ym));
+function sums(list) { let inc = 0, exp = 0; for (const t of list) t.type === 'income' ? inc += t.amount : exp += t.amount; return { inc, exp, bal: inc - exp }; }
+function byCat(list, type) { const m = new Map(); for (const t of list) if (t.type === type) m.set(t.catId, (m.get(t.catId) || 0) + t.amount); return [...m].map(([id, v]) => ({ cat: catById(id), v })).sort((a, b) => b.v - a.v); }
+const sortTx = L => L.sort((a, b) => b.date.localeCompare(a.date) || (b.created || 0) - (a.created || 0));
+
+/* recurring (固定費) — creates one record per month on its day, up to today */
+function runRecurring(target = db) {
+  const today = todayStr(), cur = ymOf(today); let n = 0;
+  for (const r of target.recurring) {
+    if (!r.active) continue; r.done = r.done || [];
+    for (let m = r.start; m <= cur; m = ymAdd(m, 1)) {
+      if (r.done.includes(m)) continue;
+      const date = `${m}-${pad(Math.min(r.day, daysIn(m)))}`;
+      if (date > today) continue;
+      target.txs.push({ id: uid(), date, type: r.type, catId: r.catId, amount: r.amount, memo: r.memo, rid: r.id, created: Date.now() });
+      r.done.push(m); n++;
+    }
+  }
+  return n;
+}
+
+/* sample data */
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function buildSample() {
+  const d = freshDB(); d.settings.theme = db?.settings?.theme || 'system'; d.settings.onboarded = true;
+  const rnd = mulberry32(20261130), R = (a, b) => Math.round((a + rnd() * (b - a)) / 10) * 10, pick = a => a[Math.floor(rnd() * a.length)];
+  const today = todayStr(), cur = ymOf(today), start = ymAdd(cur, -12);
+  const B = { food: 45000, daily: 8000, hobby: 15000, social: 12000, cloth: 10000, trans: 8000 };
+  d.categories.forEach(c => { if (B[c.id]) c.budget = B[c.id]; });
+  const rec = (type, catId, amount, day, memo) => ({ id: uid(), type, catId, amount, day, memo, start, active: true, done: [] });
+  d.recurring = [rec('expense', 'house', 82000, 27, '家賃'), rec('expense', 'comm', 4180, 27, '光回線'), rec('expense', 'comm', 2970, 26, 'スマホ料金'),
+                 rec('expense', 'sub', 1490, 15, '動画配信サービス'), rec('expense', 'sub', 980, 10, '音楽配信サービス'), rec('expense', 'med', 6800, 5, 'ジム月会費'), rec('income', 'salary', 286000, 25, '給与')];
+  let c = 0;
+  for (let m = start; m <= cur; m = ymAdd(m, 1)) {
+    const dim = daysIn(m), last = m === cur ? +today.slice(8) : dim, mo = +m.slice(5);
+    const add = (day, catId, amount, memo, type = 'expense') => { if (day > last || day < 1) return; d.txs.push({ id: uid(), date: `${m}-${pad(day)}`, type, catId, amount, memo, created: ++c }); };
+    const shops = ['スーパー', 'スーパー', 'コンビニ', 'ランチ', 'パン屋', '外食', '惣菜', 'カフェ'];
+    for (let day = 1; day <= dim; day += 1 + Math.floor(rnd() * 2)) {
+      const s = pick(shops); const a = s === '外食' ? R(2800, 6200) : s === 'コンビニ' ? R(280, 900) : s === 'ランチ' ? R(850, 1400) : s === 'カフェ' ? R(480, 900) : s === 'パン屋' ? R(450, 1200) : R(1400, 4600);
+      add(day, 'food', a, s);
+    }
+    for (let k = 0; k < 3; k++) add(1 + Math.floor(rnd() * dim), 'daily', R(480, 2600), pick(['ドラッグストア', '100円ショップ', '洗剤・ティッシュ', 'ホームセンター']));
+    const winter = [12, 1, 2, 3].includes(mo), summer = [7, 8, 9].includes(mo);
+    add(18, 'util', R(winter ? 9800 : summer ? 8800 : 5600, winter ? 13500 : summer ? 11800 : 7400), '電気代');
+    add(21, 'util', R(winter ? 5200 : 2800, winter ? 6800 : 3900), 'ガス代');
+    if (mo % 2 === 0) add(12, 'util', R(4200, 5100), '水道代');
+    add(2, 'trans', 3000, 'ICカードチャージ'); add(16, 'trans', 3000, 'ICカードチャージ');
+    if (rnd() < .35) add(1 + Math.floor(rnd() * dim), 'trans', R(1500, 3800), 'タクシー');
+    for (let k = 0, n = 1 + Math.floor(rnd() * 3); k < n; k++) add(1 + Math.floor(rnd() * dim), 'hobby', R(1200, 7800), pick(['映画', 'ゲーム', 'ライブチケット', '美術館', '漫画', 'キャンプ用品']));
+    for (let k = 0, n = Math.floor(rnd() * 3); k < n; k++) add(1 + Math.floor(rnd() * dim), 'social', R(3800, 6800), pick(['飲み会', '友人と食事', 'プレゼント', 'お祝い']));
+    if (rnd() < .6) add(1 + Math.floor(rnd() * dim), 'cloth', R(2400, 9800), pick(['美容院', '服', '靴', 'コスメ']));
+    if (rnd() < .35) add(1 + Math.floor(rnd() * dim), 'med', R(1200, 3600), pick(['クリニック', '薬局', '歯医者']));
+    if (rnd() < .7) add(1 + Math.floor(rnd() * dim), 'edu', R(900, 3200), pick(['書籍', '技術書', 'オンライン講座']));
+    if (rnd() < .2) add(1 + Math.floor(rnd() * dim), 'other', R(1000, 5000), pick(['ふるさと納税', '雑費', '手数料']));
+    if (mo === 12 || mo === 7) add(10, 'bonus', mo === 12 ? 420000 : 380000, '賞与', 'income');
+    if (rnd() < .55) add(1 + Math.floor(rnd() * dim), 'side', R(8000, 42000), pick(['副業報酬', '原稿料', 'デザイン案件']), 'income');
+    if (rnd() < .3) add(1 + Math.floor(rnd() * dim), 'inc_other', R(1200, 6800), pick(['フリマ売上', 'ポイント換金']), 'income');
+    if (mo === 12) { add(24, 'social', 12800, 'クリスマスディナー'); add(29, 'trans', 28600, '帰省の新幹線'); }
+    if (mo === 8) add(11, 'hobby', 36000, '夏の旅行');
+  }
+  runRecurring(d);
+  return d;
+}
+
+/* ---------- state ---------- */
+const S = { view: 'home', ym: ymOf(todayStr()), donut: 'expense', calDay: null, q: '', rType: 'all', rCat: 'all', rScope: 'month', catTab: 'expense' };
+
+/* ---------- views ---------- */
+const VIEWS = {
+  home: { t: 'ホーム', ic: 'home', r: viewHome, m: mountHome },
+  calendar: { t: 'カレンダー', ic: 'calendar', r: viewCalendar },
+  records: { t: '記録', ic: 'list', r: viewRecords, m: mountRecords },
+  trend: { t: '推移', ic: 'chart', r: viewTrend, m: mountTrend },
+  settings: { t: '設定', ic: 'sliders', r: viewSettings }
+};
+
+function txRow(t, q) {
+  const c = catById(t.catId); const memo = t.memo || c.name;
+  const hl = q ? highlight(memo, q) : esc(memo);
+  const dl = dayLabel(t.date);
+  return `<button class="tx" data-act="edit-tx" data-id="${t.id}">
+    <span class="cico" style="--c:${c.color}">${ic(c.icon)}</span>
+    <span class="t"><b>${hl}</b><small>${esc(c.name)} · ${dl.md}${t.rid ? ` · ${ic('repeat')}固定費` : ''}</small></span>
+    <span class="a num ${t.type === 'income' ? 'inc' : ''}">${t.type === 'income' ? '+' : '−'}${yen(t.amount)}</span></button>`;
+}
+function highlight(text, q) {
+  const words = q.trim().split(/\s+/).filter(Boolean).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  if (!words.length) return esc(text);
+  const re = new RegExp(`(${words.join('|')})`, 'gi');
+  return String(text).split(re).map((p, i) => i % 2 ? `<mark>${esc(p)}</mark>` : esc(p)).join('');
+}
+function bigMoney(n, withSign = true) {
+  const s = withSign ? (n < 0 ? '−' : n > 0 ? '+' : '') : '';
+  return `<span class="s">${s}</span><span class="y">¥</span><span data-count="${Math.abs(n)}">${fmt(n)}</span>`;
+}
+function diffSpan(cur, prev, upBad = true) {
+  const d = cur - prev; if (!prev && !cur) return '<b>—</b>';
+  const cls = d === 0 ? '' : (d > 0) === upBad ? 'up' : 'down';
+  return `<b class="${cls}">${d > 0 ? '▲' : d < 0 ? '▼' : '±'}${yen(d)}</b>`;
+}
+
+function viewHome() {
+  const ym = S.ym, list = monthTx(ym), s = sums(list), prevYm = ymAdd(ym, -1), p = sums(monthTx(prevYm));
+  const tot = s.inc + s.exp, ri = tot ? s.inc / tot * 100 : 50;
+  const onb = !db.settings.onboarded && !db.txs.length ? `
+    <section class="card onb span2"><h2>ようこそ、かる家計へ。</h2>
+      <p>登録なし、このブラウザだけで完結する家計簿です。まずはサンプルデータで全体を眺めてみるか、まっさらな状態から始めましょう。</p>
+      <div class="acts"><button class="btn btn-p" data-act="load-sample">${ic('sparkle')}サンプルデータで試す</button><button class="btn btn-g" data-act="onb-skip">まっさらで始める</button></div></section>` : '';
+  const hero = `
+  <section class="card hero span2" aria-label="${ymLabel(ym)}の収支">
+    <div class="ghost" aria-hidden="true">${+ym.slice(5)}</div>
+    <div class="hero-wrap">
+      <div>
+        <div class="eyebrow">${ym.slice(0, 4)}年 ${+ym.slice(5)}月の収支</div>
+        <div class="big num ${s.bal < 0 ? 'neg' : ''}">${bigMoney(s.bal)}</div>
+        <div class="sub">${tot ? (s.bal >= 0 ? `収入の ${s.inc ? Math.round(s.bal / s.inc * 100) : 0}% を残せています` : `支出が収入を ${yen(-s.bal)} 上回っています`) : 'この月の記録はまだありません'}</div>
+        <div class="ratio" aria-hidden="true"><span class="r-inc" style="width:${ri}%"></span><span class="r-exp" style="width:${100 - ri}%"></span></div>
+      </div>
+      <div class="split">
+        <div><span class="lbl"><span class="dot" style="--c:var(--hero-inc)"></span>収入</span><span class="val num">${yen(s.inc)}</span><span class="dl">前月比 ${diffSpan(s.inc, p.inc, false)}</span></div>
+        <div><span class="lbl"><span class="dot" style="--c:var(--hero-ink)"></span>支出</span><span class="val num">${yen(s.exp)}</span><span class="dl">前月比 ${diffSpan(s.exp, p.exp, true)}</span></div>
+      </div>
+    </div>
+  </section>`;
+
+  // donut
+  const dl = byCat(list, S.donut), dt = dl.reduce((a, b) => a + b.v, 0);
+  let donut;
+  if (!dt) donut = `<div class="empty">${S.donut === 'expense' ? '支出' : '収入'}の記録がありません<br><button class="btn btn-g btn-s" data-act="add">${ic('plus')}記録する</button></div>`;
+  else {
+    const r = 70, C = 2 * Math.PI * r, gap = dl.length > 1 ? 2.2 : 0; let off = 0;
+    const segs = dl.map(x => { const len = x.v / dt * C; const s = `<circle r="${r}" cx="90" cy="90" stroke="${x.cat.color}" stroke-width="24" stroke-dasharray="${Math.max(len - gap, .01)} ${C}" stroke-dashoffset="${-off}"/>`; off += len; return s; }).join('');
+    donut = `<div class="donut-wrap"><div class="donut"><svg viewBox="0 0 180 180" role="img" aria-label="カテゴリ別の内訳グラフ">${segs}</svg>
+      <div class="c"><small>${S.donut === 'expense' ? '支出合計' : '収入合計'}</small><b class="num">${yen(dt)}</b><small>${dl.length}カテゴリ</small></div></div>
+      <div class="legend">${dl.slice(0, 7).map(x => `<button class="lg" data-act="cat-records" data-id="${x.cat.id}"><span class="dot" style="--c:${x.cat.color}"></span><span class="n">${esc(x.cat.name)}</span><span class="p num">${(x.v / dt * 100).toFixed(1)}%</span><span class="v num">${yen(x.v)}</span></button>`).join('')}
+      ${dl.length > 7 ? `<div class="lg" style="cursor:default"><span class="dot" style="--c:var(--line-2)"></span><span class="n muted">ほか ${dl.length - 7} カテゴリ</span><span></span><span class="v num">${yen(dl.slice(7).reduce((a, b) => a + b.v, 0))}</span></div>` : ''}</div></div>`;
+  }
+  const breakdown = `<section class="card"><div class="card-h"><h2><small>01</small>内訳</h2>
+    <div class="seg" role="group" aria-label="内訳の種別"><button data-act="donut" data-t="expense" aria-pressed="${S.donut === 'expense'}">支出</button><button data-act="donut" data-t="income" aria-pressed="${S.donut === 'income'}">収入</button></div></div>${donut}</section>`;
+
+  // compare bars (expense, this vs prev)
+  const curC = byCat(list, 'expense'), prevMap = new Map(byCat(monthTx(prevYm), 'expense').map(x => [x.cat.id, x.v]));
+  const ids = [...new Set([...curC.map(x => x.cat.id), ...prevMap.keys()])];
+  const rows = ids.map(id => ({ cat: catById(id), v: (curC.find(x => x.cat.id === id) || {}).v || 0, p: prevMap.get(id) || 0 })).sort((a, b) => Math.max(b.v, b.p) - Math.max(a.v, a.p)).slice(0, 8);
+  const mx = Math.max(1, ...rows.map(r => Math.max(r.v, r.p)));
+  const cmp = `<section class="card"><div class="card-h"><h2><small>02</small>前月とくらべる</h2><div class="cmp-key"><span><i></i>${+ym.slice(5)}月</span><span><i class="o"></i>${+prevYm.slice(5)}月</span></div></div>
+    ${rows.length ? `<div class="cmp">${rows.map((r, k) => `<div class="cmp-row"><div class="n"><span class="dot" style="--c:${r.cat.color}"></span><span>${esc(r.cat.name)}</span></div>
+      <div class="cmp-bars" style="--c:${r.cat.color}"><div><i style="width:${r.v / mx * 72}%;animation-delay:${k * 40}ms"></i><span class="num">${yen(r.v)}</span></div><div class="pv"><i style="width:${r.p / mx * 72}%;animation-delay:${k * 40 + 60}ms"></i><span class="num">${yen(r.p)}</span></div></div></div>`).join('')}</div>`
+      : '<div class="empty">比較できる支出がまだありません</div>'}</section>`;
+
+  // budget
+  const budCats = catsOf('expense').filter(c => c.budget > 0);
+  const isCur = ym === ymOf(todayStr()), isPast = ym < ymOf(todayStr());
+  const pace = isCur ? (+todayStr().slice(8) / daysIn(ym)) : isPast ? 1 : 0;
+  let budget;
+  if (!budCats.length) budget = `<div class="empty">カテゴリごとに月の予算を決めると、ここで進み具合が見られます<br><button class="btn btn-g btn-s" data-act="goto-cats">予算を設定する</button></div>`;
+  else {
+    const spentMap = new Map(curC.map(x => [x.cat.id, x.v]));
+    const tb = budCats.reduce((a, c) => a + c.budget, 0), ts = budCats.reduce((a, c) => a + (spentMap.get(c.id) || 0), 0);
+    const st = r => r >= 1 ? 'over' : r >= .8 ? 'warn' : '';
+    budget = `<div class="bud-total"><div><small class="muted">予算合計</small><br><b class="num">${yen(ts)}</b> <span class="muted num">/ ${yen(tb)}</span></div><div class="pace-key"><i></i>${isCur ? `今日は月の${Math.round(pace * 100)}%地点` : '月の経過'}</div></div>
+      <div class="bud ${st(ts / tb)}" style="grid-template-columns:1fr"><div class="bar" style="--c:var(--ink)"><i style="width:${Math.min(100, ts / tb * 100)}%"></i>${pace ? `<span class="pace" style="left:${pace * 100}%"></span>` : ''}</div></div>
+      <div class="bud-list">${budCats.map(c => { const sp = spentMap.get(c.id) || 0, r = sp / c.budget;
+        return `<div class="bud ${st(r)}"><span class="cico sm" style="--c:${c.color}">${ic(c.icon)}</span>
+          <div class="top"><span>${esc(c.name)}</span><span class="num"><b>${yen(sp)}</b> / ${yen(c.budget)}</span></div>
+          <div><div class="bar" style="--c:${c.color}"><i style="width:${Math.min(100, r * 100)}%"></i>${pace ? `<span class="pace" style="left:${pace * 100}%"></span>` : ''}</div>
+          <div class="rem num" style="margin-top:5px">${r >= 1 ? `${ic('alert')}${yen(sp - c.budget)} 超過しています` : `残り ${yen(c.budget - sp)}${r >= .8 ? '・もうすぐ上限' : ''}`}</div></div></div>`; }).join('')}</div>`;
+  }
+  const bud = `<section class="card"><div class="card-h"><h2><small>03</small>予算</h2><button class="link" data-act="goto-cats">編集${ic('chevR')}</button></div>${budget}</section>`;
+
+  const recent = sortTx(list.slice()).slice(0, 6);
+  const rec = `<section class="card"><div class="card-h"><h2><small>04</small>最近の記録</h2>${list.length ? `<button class="link" data-act="nav" data-v="records">すべて見る${ic('chevR')}</button>` : ''}</div>
+    ${recent.length ? `<div class="txl">${recent.map(t => txRow(t)).join('')}</div>` : `<div class="empty">まだ記録がありません<br><button class="btn btn-p btn-s" data-act="add">${ic('plus')}最初の記録をつける</button></div>`}</section>`;
+  return `<div class="grid cols">${onb}${hero}${breakdown}${cmp}${bud}${rec}</div>`;
+}
+function mountHome(el, anim) { if (anim) countUp(el); }
+
+function viewCalendar() {
+  const ym = S.ym, list = monthTx(ym), s = sums(list), today = todayStr();
+  if (!S.calDay || ymOf(S.calDay) !== ym) S.calDay = ym === ymOf(today) ? today : `${ym}-01`;
+  const byDay = {}; for (const t of list) { const d = +t.date.slice(8); (byDay[d] = byDay[d] || { inc: 0, exp: 0, rp: false }); t.type === 'income' ? byDay[d].inc += t.amount : byDay[d].exp += t.amount; if (t.rid) byDay[d].rp = true; }
+  const maxE = Math.max(1, ...Object.values(byDay).map(x => x.exp));
+  const [y, m] = ym.split('-').map(Number), first = new Date(y, m - 1, 1).getDay(), dim = daysIn(ym);
+  let cells = WD.map((w, i) => `<div class="wd ${i === 0 ? 'su' : ''}" role="columnheader">${w}</div>`).join('');
+  for (let i = 0; i < first; i++) cells += '<div class="cd blank" aria-hidden="true"></div>';
+  for (let d = 1; d <= dim; d++) {
+    const ds = `${ym}-${pad(d)}`, x = byDay[d], w = (first + d - 1) % 7, h = x ? Math.sqrt(x.exp / maxE) : 0;
+    const lab = `${m}月${d}日${x ? `、収入${fmt(x.inc)}円、支出${fmt(x.exp)}円` : '、記録なし'}`;
+    cells += `<button class="cd ${w === 0 ? 'su' : ''} ${ds === today ? 'today' : ''} ${ds === S.calDay ? 'sel' : ''}" style="--h:${h.toFixed(3)}" data-act="cal-day" data-d="${ds}" aria-label="${lab}" aria-pressed="${ds === S.calDay}">
+      <span class="d num">${d}</span>${x && x.rp ? '<span class="rp" title="固定費"></span>' : ''}
+      <span class="amts num">${x && x.inc ? `<span class="in">+${compact(x.inc)}</span>` : ''}${x && x.exp ? `<span class="ex">−${compact(x.exp)}</span>` : ''}</span></button>`;
+  }
+  const dayList = sortTx(list.filter(t => t.date === S.calDay)), ds = sums(dayList), dlab = dayLabel(S.calDay);
+  return `<div class="grid cols cal-layout">
+    <section class="card"><div class="cal-sum">
+      <div><small>収入</small><b class="num" style="color:var(--income)">${yen(s.inc)}</b></div>
+      <div><small>支出</small><b class="num">${yen(s.exp)}</b></div>
+      <div><small>収支</small><b class="num" style="${s.bal < 0 ? 'color:var(--accent)' : ''}">${signed(s.bal)}</b></div></div>
+      <div class="cal" role="grid" aria-label="${ymLabel(ym)}のカレンダー">${cells}</div>
+      <div class="cal-leg"><span>支出の多さ <span class="heat">${[0, .3, .6, 1].map(h => `<i style="background:color-mix(in srgb,var(--accent) ${h * 16}%,var(--surface-2))"></i>`).join('')}</span></span><span><span class="dot" style="--c:var(--ink);opacity:.4;width:5px;height:5px"></span>固定費あり</span><span>左右スワイプで月を移動</span></div>
+    </section>
+    <section class="card"><div class="card-h"><h2>${dlab.md}<small>${dlab.w}曜日</small></h2><button class="btn btn-g btn-s" data-act="add" data-date="${S.calDay}">${ic('plus')}この日に記録</button></div>
+      ${dayList.length ? `<div class="rsum" style="margin-bottom:6px"><span>収入 <b class="num">${yen(ds.inc)}</b></span><span>支出 <b class="num">${yen(ds.exp)}</b></span></div><div class="txl">${dayList.map(t => txRow(t)).join('')}</div>` : '<div class="empty">この日の記録はありません</div>'}
+    </section></div>`;
+}
+
+function viewRecords() {
+  const opt = (v, l, cur) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${esc(l)}</option>`;
+  return `<div class="stack">
+    <div class="search">${ic('search')}<input type="search" id="q" placeholder="メモ・カテゴリ・金額で検索" value="${esc(S.q)}" aria-label="記録を検索" enterkeyhint="search">
+      <button class="icon-btn clr" data-act="q-clear" aria-label="検索語を消す" ${S.q ? '' : 'hidden'}>${ic('x')}</button></div>
+    <div class="filters">
+      <div class="seg" role="group" aria-label="期間"><button data-act="rscope" data-v="month" aria-pressed="${S.rScope === 'month'}">${+S.ym.slice(5)}月</button><button data-act="rscope" data-v="all" aria-pressed="${S.rScope === 'all'}">全期間</button></div>
+      <div class="seg" role="group" aria-label="種別"><button data-act="rtype" data-v="all" aria-pressed="${S.rType === 'all'}">すべて</button><button data-act="rtype" data-v="expense" aria-pressed="${S.rType === 'expense'}">支出</button><button data-act="rtype" data-v="income" aria-pressed="${S.rType === 'income'}">収入</button></div>
+      <label class="sel"><span class="sr">カテゴリで絞り込む</span><select id="rcat">${opt('all', 'すべてのカテゴリ', S.rCat)}
+        <optgroup label="支出">${catsOf('expense').map(c => opt(c.id, c.name, S.rCat)).join('')}</optgroup>
+        <optgroup label="収入">${catsOf('income').map(c => opt(c.id, c.name, S.rCat)).join('')}</optgroup></select>${ic('chevR')}</label>
+    </div>
+    <section class="card" id="results"></section></div>`;
+}
+function filteredTx() {
+  let L = S.rScope === 'month' ? monthTx(S.ym) : db.txs.slice();
+  if (S.rType !== 'all') L = L.filter(t => t.type === S.rType);
+  if (S.rCat !== 'all') L = L.filter(t => t.catId === S.rCat);
+  const qs = S.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (qs.length) L = L.filter(t => { const h = `${t.memo} ${catById(t.catId).name} ${t.amount} ${t.amount.toLocaleString('ja-JP')} ${t.date}`.toLowerCase(); return qs.every(x => h.includes(x)); });
+  return sortTx(L);
+}
+function renderResults() {
+  const box = $('#results'); if (!box) return;
+  const L = filteredTx(), s = sums(L), LIMIT = 300;
+  if (!L.length) { box.innerHTML = `<div class="empty">${S.q || S.rCat !== 'all' || S.rType !== 'all' ? '条件に合う記録が見つかりません' : 'この期間の記録はまだありません'}</div>`; return; }
+  const groups = []; let g = null;
+  for (const t of L.slice(0, LIMIT)) { if (!g || g.d !== t.date) groups.push(g = { d: t.date, items: [] }); g.items.push(t); }
+  box.innerHTML = `<div class="rsum" style="margin-bottom:4px"><span><b class="num">${L.length}</b> 件</span><span>支出 <b class="num">${yen(s.exp)}</b></span><span>収入 <b class="num">${yen(s.inc)}</b></span></div>
+    ${groups.map(g => { const dl = dayLabel(g.d), gs = sums(g.items); return `<div class="dgroup"><div class="dhead"><span><b>${dl.md}</b>${S.rScope === 'all' ? g.d.slice(0, 4) + '年 · ' : ''}${dl.w}</span><span class="num">${gs.exp ? '−' + yen(gs.exp) : ''}${gs.inc ? ` <span style="color:var(--income)">+${yen(gs.inc)}</span>` : ''}</span></div>
+      <div class="txl">${g.items.map(t => txRow(t, S.q)).join('')}</div></div>`; }).join('')}
+    ${L.length > LIMIT ? `<p class="note">表示は新しい順に${LIMIT}件までです。検索や絞り込みで件数を減らしてください。</p>` : ''}`;
+}
+function mountRecords(el) {
+  renderResults();
+  const q = $('#q', el), clr = $('.clr', el); let tm;
+  q.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { S.q = q.value; clr.hidden = !S.q; renderResults(); }, 120); });
+  $('#rcat', el).addEventListener('change', e => { S.rCat = e.target.value; renderResults(); });
+}
+
+function viewTrend() {
+  const ym = S.ym, months = Array.from({ length: 12 }, (_, i) => ymAdd(ym, i - 11)), data = months.map(m => ({ m, ...sums(monthTx(m)) }));
+  const T = data.reduce((a, d) => ({ inc: a.inc + d.inc, exp: a.exp + d.exp }), { inc: 0, exp: 0 }), active = data.filter(d => d.inc || d.exp).length || 1;
+  const cur = data[11], prevYm = ymAdd(ym, -1), yoyYm = ymAdd(ym, -12);
+  const cm = byCat(monthTx(ym), 'expense'), pm = byCat(monthTx(prevYm), 'expense'), om = byCat(monthTx(yoyYm), 'expense');
+  const ids = [...new Set([...cm, ...pm, ...om].map(x => x.cat.id))];
+  const get = (a, id) => (a.find(x => x.cat.id === id) || {}).v || 0;
+  const rows = ids.map(id => ({ cat: catById(id), c: get(cm, id), p: get(pm, id), o: get(om, id) })).sort((a, b) => b.c - a.c || b.p - a.p);
+  const df = (c, p) => { if (!p) return c ? '<span class="df eq">新規</span>' : ''; const d = c - p, r = Math.round(d / p * 100); return `<span class="df ${d > 0 ? 'up' : d < 0 ? 'down' : 'eq'}">${d > 0 ? '▲' : d < 0 ? '▼' : '±'}${Math.abs(r)}%</span>`; };
+  const sc = sums(monthTx(ym)), sp = sums(monthTx(prevYm)), so = sums(monthTx(yoyYm));
+  return `<div class="grid cols">
+    <section class="card span2"><div class="card-h"><h2><small>12ヶ月</small>収支の推移</h2>
+      <div class="seg" role="group" aria-label="年送り"><button data-act="month" data-d="-12" aria-label="1年前へ">${ic('chevL')}</button><button data-act="month" data-d="12" aria-label="1年後へ">${ic('chevR')}</button></div></div>
+      <div class="tkey" style="margin-bottom:10px"><span><i style="background:var(--income)"></i>収入</span><span><i style="background:var(--ink);opacity:.78"></i>支出</span><span><i class="l"></i>収支</span><span>棒をタップでその月へ</span></div>
+      <div class="trend-host" id="trend"></div>
+      <div class="pickinfo"><b>${ymLabel(ym)}</b><span>収入 <span class="num">${yen(cur.inc)}</span></span><span>支出 <span class="num">${yen(cur.exp)}</span></span><span>収支 <span class="num" style="${cur.bal < 0 ? 'color:var(--accent)' : 'color:var(--income)'}">${signed(cur.bal)}</span></span></div>
+    </section>
+    <section class="span2" aria-label="直近12ヶ月のまとめ"><div class="kpis">
+      <div class="kpi"><small>12ヶ月の収入</small><b class="num">${yen(T.inc)}</b></div>
+      <div class="kpi"><small>12ヶ月の支出</small><b class="num">${yen(T.exp)}</b></div>
+      <div class="kpi"><small>月平均の支出</small><b class="num">${yen(T.exp / active)}</b></div>
+      <div class="kpi"><small>貯蓄率</small><b class="num" style="${T.inc - T.exp < 0 ? 'color:var(--accent)' : ''}">${T.inc ? Math.round((T.inc - T.exp) / T.inc * 100) : 0}%</b></div></div></section>
+    <section class="card span2"><div class="card-h"><h2><small>比較</small>カテゴリ別の支出</h2></div>
+      ${rows.length ? `<table class="ctable"><thead><tr><th>カテゴリ</th><th>${+ym.slice(5)}月</th><th>前月</th><th>前年同月</th></tr></thead><tbody>
+      ${rows.map(r => `<tr><td><span class="cn"><span class="dot" style="--c:${r.cat.color}"></span>${esc(r.cat.name)}</span></td><td class="num"><b style="font-weight:500">${yen(r.c)}</b>${df(r.c, r.p)}</td><td class="num">${yen(r.p)}</td><td class="num">${yen(r.o)}${r.o ? df(r.c, r.o) : ''}</td></tr>`).join('')}
+      </tbody><tfoot><tr><td>支出合計</td><td class="num">${yen(sc.exp)}${df(sc.exp, sp.exp)}</td><td class="num">${yen(sp.exp)}</td><td class="num">${yen(so.exp)}${so.exp ? df(sc.exp, so.exp) : ''}</td></tr>
+      <tr><td>収入合計</td><td class="num" style="color:var(--income)">${yen(sc.inc)}</td><td class="num">${yen(sp.inc)}</td><td class="num">${yen(so.inc)}</td></tr></tfoot></table>`
+      : '<div class="empty">比較できる記録がまだありません</div>'}
+      <p class="note">前月比・前年同月比は、▲が増加（支出なら注意）、▼が減少です。</p></section></div>`;
+}
+function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw || 1))), f = raw / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
+function drawTrend() {
+  const host = $('#trend'); if (!host) return;
+  const ym = S.ym, months = Array.from({ length: 12 }, (_, i) => ymAdd(ym, i - 11)), data = months.map(m => ({ m, ...sums(monthTx(m)) }));
+  const W = Math.max(280, host.clientWidth), H = W < 520 ? 230 : 290, L = 42, Rr = 6, T = 12, B = 40;
+  const max = Math.max(1, ...data.map(d => Math.max(d.inc, d.exp))), step = niceStep(max / 4), top = Math.ceil(max / step) * step;
+  const minB = Math.min(0, ...data.map(d => d.bal)), bot = minB < 0 ? Math.floor(minB / step) * step : 0;
+  const y = v => T + (top - v) / (top - bot) * (H - T - B), cw = (W - L - Rr) / 12, bw = Math.max(4, Math.min(16, cw * .3));
+  let g = '';
+  for (let v = bot; v <= top + 1; v += step) g += `<line class="${v === 0 ? 'tr-zero' : 'tr-grid'}" x1="${L}" x2="${W - Rr}" y1="${y(v)}" y2="${y(v)}"/><text class="tr-txt" x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v === 0 ? '0' : (v < 0 ? '−' : '') + compact(v)}</text>`;
+  let bars = '', pts = [], labels = '', hits = '';
+  data.forEach((d, i) => {
+    const cx = L + cw * i + cw / 2, on = d.m === ym, mo = +d.m.slice(5);
+    if (on) bars += `<rect class="tr-hl" x="${cx - cw / 2 + 1}" y="${T - 6}" width="${cw - 2}" height="${H - T - B + 12}" rx="8"/>`;
+    const hI = Math.max(0, y(0) - y(d.inc)), hE = Math.max(0, y(0) - y(d.exp));
+    if (d.inc) bars += `<rect class="tr-bar tr-inc" x="${cx - bw - 1}" y="${y(d.inc)}" width="${bw}" height="${hI}" rx="${Math.min(3, bw / 2)}" style="animation-delay:${i * 35}ms"/>`;
+    if (d.exp) bars += `<rect class="tr-bar tr-exp" x="${cx + 1}" y="${y(d.exp)}" width="${bw}" height="${hE}" rx="${Math.min(3, bw / 2)}" style="animation-delay:${i * 35 + 20}ms"/>`;
+    pts.push([cx, y(d.bal)]);
+    labels += `<text class="tr-txt ${on ? 'on' : ''}" x="${cx}" y="${H - B + 18}" text-anchor="middle">${mo}月</text>`;
+    if (mo === 1 || (i === 0 && mo < 11)) labels += `<text class="tr-txt" x="${cx}" y="${H - B + 33}" text-anchor="middle" style="font-size:10px">${d.m.slice(0, 4)}</text>`;
+    hits += `<rect class="tr-hit" x="${cx - cw / 2}" y="0" width="${cw}" height="${H}" data-act="trend-pick" data-ym="${d.m}" tabindex="0" role="button" aria-label="${ymLabel(d.m)} 収入${fmt(d.inc)}円 支出${fmt(d.exp)}円"><title>${ymLabel(d.m)}　収入 ${yen(d.inc)} / 支出 ${yen(d.exp)}</title></rect>`;
+  });
+  const path = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  const dots = pts.map(p => `<circle class="tr-pt" cx="${p[0]}" cy="${p[1]}" r="3.4"/>`).join('');
+  host.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="直近12ヶ月の収入・支出・収支の推移">${g}${bars}<path class="tr-line" d="${path}"/>${dots}${labels}${hits}</svg>`;
+}
+function mountTrend() { drawTrend(); }
+
+function viewSettings() {
+  const th = db.settings.theme;
+  const cats = catsOf(S.catTab);
+  const recs = db.recurring.slice().sort((a, b) => a.day - b.day);
+  const bytes = new Blob([localStorage.getItem(STORE) || '']).size;
+  return `<div class="grid cols">
+    <section class="card span2"><div class="card-h" style="flex-wrap:wrap;margin:0"><h2><small>表示</small>テーマ</h2>
+      <div class="seg" role="group" aria-label="テーマ">${[['system', '端末に合わせる'], ['light', 'ライト'], ['dark', 'ダーク']].map(([v, l]) => `<button data-act="theme" data-v="${v}" aria-pressed="${th === v}">${l}</button>`).join('')}</div></div></section>
+    <section class="card"><div class="card-h" style="margin-bottom:6px"><h2><small>固定費</small>毎月の自動登録</h2><button class="btn btn-g btn-s" data-act="add-rec">${ic('plus')}追加</button></div>
+      <p class="note" style="margin:0 0 8px">家賃やサブスクなど、毎月決まった日に決まった額が動くものを登録しておくと、その日になったら自動で記録されます。</p>
+      ${recs.length ? recs.map(r => { const c = catById(r.catId); return `<div class="srow clk"><span class="cico" style="--c:${c.color}">${ic(c.icon)}</span>
+        <button class="t" data-act="edit-rec" data-id="${r.id}" style="text-align:left"><b>${esc(r.memo || c.name)}</b><small>${esc(c.name)} · 毎月${r.day >= 31 ? '末日' : r.day + '日'} · <span class="num" style="${r.type === 'income' ? 'color:var(--income)' : ''}">${r.type === 'income' ? '+' : '−'}${yen(r.amount)}</span></small></button>
+        <button class="switch" role="switch" aria-checked="${!!r.active}" aria-label="${esc(r.memo || c.name)}の自動登録" data-act="toggle-rec" data-id="${r.id}"></button></div>`; }).join('') : '<div class="empty">固定費はまだありません</div>'}
+    </section>
+    <section class="card"><div class="card-h"><h2><small>カテゴリ</small>分類と予算</h2><button class="btn btn-g btn-s" data-act="add-cat">${ic('plus')}追加</button></div>
+      <div class="seg full" role="group" aria-label="種別" style="margin-bottom:8px"><button data-act="cattab" data-v="expense" aria-pressed="${S.catTab === 'expense'}">支出</button><button data-act="cattab" data-v="income" aria-pressed="${S.catTab === 'income'}">収入</button></div>
+      ${cats.map(c => `<button class="srow" data-act="edit-cat" data-id="${c.id}"><span class="cico" style="--c:${c.color}">${ic(c.icon)}</span><span class="t"><b>${esc(c.name)}</b>${c.type === 'expense' ? `<small class="num">${c.budget ? '予算 ' + yen(c.budget) + ' / 月' : '予算なし'}</small>` : ''}</span>${ic('chevR', 'chev')}</button>`).join('')}
+    </section>
+    ${installCard()}
+    <section class="card span2"><div class="card-h"><h2><small>データ</small>書き出しとバックアップ</h2></div>
+      <div class="dgrid">
+        <button class="dbtn" data-act="export-csv">${ic('download')}<span><b>CSVで書き出す</b><small>表計算ソフトで開けます</small></span></button>
+        <button class="dbtn" data-act="export-json">${ic('db')}<span><b>バックアップを保存</b><small>JSON形式・すべての設定を含む</small></span></button>
+        <button class="dbtn" data-act="import-json">${ic('upload')}<span><b>バックアップを読み込む</b><small>JSONファイルから復元</small></span></button>
+        <button class="dbtn" data-act="load-sample">${ic('sparkle')}<span><b>サンプルデータを入れる</b><small>今のデータは置き換わります</small></span></button>
+        <button class="dbtn danger" data-act="reset-all">${ic('trash')}<span><b>すべてのデータを削除</b><small>元に戻せません</small></span></button>
+      </div>
+      <p class="note">記録 ${db.txs.length.toLocaleString()} 件・カテゴリ ${db.categories.length} 件・固定費 ${db.recurring.length} 件（約 ${(bytes / 1024).toFixed(1)} KB）。データはこのブラウザの中にだけ保存され、外部には送信されません。ブラウザのデータを消去すると記録も消えるため、ときどきバックアップを保存してください。</p>
+    </section></div>`;
+}
+
+/* ---------- PWA: ホーム画面に追加 ---------- */
+let installEvt = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (S.view === 'settings') render({ anim: false, keepScroll: true }); });
+window.addEventListener('appinstalled', () => { installEvt = null; toast('ホーム画面に追加しました'); if (S.view === 'settings') render({ anim: false, keepScroll: true }); });
+function installCard() {
+  if (location.protocol === 'file:') return '';
+  let body;
+  if (isStandalone()) body = `<div class="preview">${ic('check')}<span>アプリとして開いています。オフラインでも使えます。</span></div>`;
+  else if (installEvt) body = `<p class="note" style="margin:0 0 14px">ホーム画面から1タップで開け、電波がなくても使えます。</p><button class="btn btn-p" data-act="install">${ic('download')}ホーム画面に追加</button>`;
+  else if (isIOS()) body = `<ol class="note" style="margin:0;padding-left:1.3em;line-height:2">
+      <li>Safariの画面下（または上）の<b>共有ボタン</b>（四角から矢印が出たマーク）をタップ</li>
+      <li><b>「ホーム画面に追加」</b>を選ぶ</li><li>右上の<b>「追加」</b>をタップ</li></ol>
+      <p class="note">ホーム画面から開くと、データが自動で消されにくくなり、オフラインでも使えます。</p>`;
+  else body = `<p class="note" style="margin:0">ブラウザのメニューから「アプリをインストール」または「ホーム画面に追加」を選ぶと、アプリのように使えます。</p>`;
+  return `<section class="card span2"><div class="card-h"><h2><small>アプリ</small>ホーム画面に置いて使う</h2></div>${body}</section>`;
+}
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+}
+if (navigator.storage && navigator.storage.persist && location.protocol.startsWith('http')) navigator.storage.persist().catch(() => {});
+
+/* ---------- render ---------- */
+let lastRenderedYm = null;
+function render(o = {}) {
+  const v = VIEWS[S.view], el = $('#view'), anim = o.anim !== false;
+  document.body.classList.toggle('is-home', S.view === 'home');
+  $('#pageTitle').textContent = v.t;
+  $('#monthnav').hidden = S.view === 'settings';
+  $('#mlabel').textContent = ymLabel(S.ym);
+  $$('[data-act=nav]').forEach(b => b.dataset.v === S.view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  const sy = window.scrollY;
+  el.innerHTML = v.r();
+  if (anim && !reduced) { el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); }
+  else el.classList.remove('enter');
+  v.m && v.m(el, anim);
+  if (o.keepScroll) window.scrollTo(0, sy);
+  try { history.replaceState(null, '', '#' + S.view); } catch (e) {}
+  lastRenderedYm = S.ym;
+}
+function countUp(root) {
+  if (reduced) return;
+  $$('[data-count]', root).forEach(n => {
+    const to = +n.dataset.count; if (!to) return; const t0 = performance.now(), D = 900;
+    const f = t => { const p = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - p, 4); n.textContent = fmt(to * e); if (p < 1) requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+  });
+}
+function buildNav() {
+  const items = Object.entries(VIEWS);
+  $('#railNav').innerHTML = items.map(([k, v]) => `<button class="rnav" data-act="nav" data-v="${k}">${ic(v.ic)}${v.t}</button>`).join('');
+  $('#tabbar').innerHTML = items.map(([k, v]) => `<button class="tab" data-act="nav" data-v="${k}">${ic(v.ic)}<span>${v.t}</span></button>`).join('');
+  const [l, , r] = $$('#monthnav button'); l.innerHTML = ic('chevL'); r.innerHTML = ic('chevR');
+}
+
+/* ---------- theme ---------- */
+const mq = matchMedia('(prefers-color-scheme: dark)');
+function applyTheme() {
+  const t = db.settings.theme, dark = t === 'dark' || (t === 'system' && mq.matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  $('meta[name=theme-color]').content = dark ? '#11110F' : '#F3F0E8';
+  $('#themeQuick').innerHTML = ic(dark ? 'sun' : 'moon');
+}
+mq.addEventListener?.('change', () => { if (db.settings.theme === 'system') { applyTheme(); if (S.view === 'trend') drawTrend(); } });
+
+/* ---------- sheets ---------- */
+let sheetStack = [];
+function openSheet(html, { label = '', onMount } = {}) {
+  const w = document.createElement('div'); w.className = 'sheet-wrap';
+  w.innerHTML = `<div class="sheet-bd" data-close></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(label)}"><div class="grab" aria-hidden="true"></div>${html}</div>`;
+  $('#sheet-root').appendChild(w); document.documentElement.classList.add('locked');
+  const prev = document.activeElement; const close = (cb) => closeSheet(w, prev, cb);
+  sheetStack.push({ w, close });
+  w.addEventListener('click', e => { if (e.target.closest('[data-close]')) close(); });
+  requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add('open')));
+  onMount && onMount($('.sheet', w), close);
+  return close;
+}
+function closeSheet(w, prev, cb) {
+  if (!w.isConnected || w.classList.contains('closing')) return;
+  sheetStack = sheetStack.filter(s => s.w !== w);
+  w.classList.remove('open'); w.classList.add('closing');
+  setTimeout(() => { w.remove(); if (!sheetStack.length) document.documentElement.classList.remove('locked'); cb && cb(); }, 230);
+  prev && prev.focus && prev.focus({ preventScroll: true });
+}
+function confirmDialog(msg, { ok = 'OK', danger = false, title = '確認' } = {}) {
+  return new Promise(res => {
+    let done = false;
+    openSheet(`<div class="sh-h"><h2>${esc(title)}</h2></div><div class="sh-b"><p class="confirm-msg">${msg}</p>
+      <div class="sh-f" style="position:static;margin:0;padding:4px 0 0"><button class="btn btn-g" data-close>キャンセル</button><button class="btn ${danger ? 'btn-d' : 'btn-p'}" id="cfOk">${esc(ok)}</button></div></div>`,
+      { label: title, onMount: (sh, close) => { sh.parentElement.addEventListener('click', e => { if (e.target.closest('[data-close]') && !done) { done = true; res(false); } });
+        $('#cfOk', sh).addEventListener('click', () => { done = true; close(); res(true); }); setTimeout(() => $('#cfOk', sh).focus(), 60); } });
+  });
+}
+const toNum = v => +(String(v).replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[^\d]/g, '').slice(0, 10) || 0);
+function bindAmount(inp) {
+  inp.addEventListener('input', () => { const n = toNum(inp.value); inp.value = n ? n.toLocaleString('ja-JP') : ''; });
+}
+
+/* 収支の入力・編集 */
+function openTx({ id, date, type } = {}) {
+  const t = id ? db.txs.find(x => x.id === id) : null; if (id && !t) return;
+  let ty = t ? t.type : (type || 'expense');
+  const defDate = t ? t.date : (date || (S.ym === ymOf(todayStr()) ? todayStr() : `${S.ym}-01`));
+  const memos = [...new Set(db.txs.slice(-400).map(x => x.memo).filter(Boolean))].slice(-60);
+  const catTiles = (tp, sel) => catsOf(tp).map((c, k) => `<label class="ctile" style="--c:${c.color}"><input type="radio" name="cat" value="${c.id}" ${(sel ? sel === c.id : k === 0) ? 'checked' : ''}><span class="cico" style="--c:${c.color}">${ic(c.icon)}</span><span>${esc(c.name)}</span></label>`).join('');
+  openSheet(`<div class="sh-h"><h2>${t ? '記録を編集' : '記録する'}</h2><button class="icon-btn" data-close aria-label="閉じる">${ic('x')}</button></div>
+    <form class="sh-b" id="txf" novalidate>
+      <div class="seg full" role="group" aria-label="種別"><button type="button" data-ty="expense" aria-pressed="${ty === 'expense'}">支出</button><button type="button" data-ty="income" aria-pressed="${ty === 'income'}">収入</button></div>
+      <label class="amt ${ty === 'income' ? 'inc' : ''}"><span class="y">¥</span><input name="amount" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="金額" value="${t ? t.amount.toLocaleString('ja-JP') : ''}"></label>
+      <fieldset><legend>カテゴリ</legend><div class="catgrid" id="catgrid">${catTiles(ty, t && t.catId)}</div></fieldset>
+      <div class="row2"><label class="fld"><span>日付</span><input type="date" name="date" value="${defDate}" required></label>
+        <label class="fld"><span>メモ</span><input name="memo" maxlength="60" list="memoList" placeholder="例：スーパー" value="${esc(t ? t.memo : '')}" autocomplete="off"></label></div>
+      <datalist id="memoList">${memos.map(m => `<option value="${esc(m)}">`).join('')}</datalist>
+      <div class="err" id="txErr" role="alert"></div>
+      ${t && t.rid ? `<p class="note" style="margin:-6px 0 0">${ic('repeat')} 固定費から自動登録された記録です。ここでの変更はこの1件だけに反映されます。</p>` : ''}
+      <div class="sh-f">${t ? `<button type="button" class="btn btn-d" id="txDel">${ic('trash')}削除</button>` : ''}<span class="grow"></span>
+        ${t ? '' : '<button type="button" class="btn btn-g" id="txMore">続けて入力</button>'}<button type="submit" class="btn btn-p">${ic('check')}保存</button></div>
+    </form>`, { label: t ? '記録を編集' : '記録する', onMount: (sh, close) => {
+      const f = $('#txf', sh), amt = f.amount; bindAmount(amt);
+      $$('[data-ty]', f).forEach(b => b.addEventListener('click', () => { ty = b.dataset.ty; $$('[data-ty]', f).forEach(x => x.setAttribute('aria-pressed', x === b)); $('#catgrid', f).innerHTML = catTiles(ty); $('.amt', f).classList.toggle('inc', ty === 'income'); }));
+      if (!t) setTimeout(() => amt.focus(), 380);
+      const commit = (more) => {
+        const amount = toNum(amt.value), cat = f.querySelector('input[name=cat]:checked'), d = f.date.value;
+        const err = $('#txErr', f);
+        if (!amount) { err.innerHTML = ic('alert') + '金額を入力してください'; amt.focus(); return; }
+        if (!cat) { err.innerHTML = ic('alert') + 'カテゴリを選んでください'; return; }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { err.innerHTML = ic('alert') + '日付を選んでください'; f.date.focus(); return; }
+        const rec = { type: ty, amount, catId: cat.value, date: d, memo: f.memo.value.trim() };
+        if (t) Object.assign(t, rec); else db.txs.push({ id: uid(), ...rec, created: Date.now() });
+        save(); budgetCheck(rec);
+        if (more) { amt.value = ''; f.memo.value = ''; err.innerHTML = ''; amt.focus(); render({ anim: false, keepScroll: true }); toast(`${catById(rec.catId).name} ${yen(amount)} を記録しました`); return; }
+        close(() => { S.ym = ymOf(d); render({ anim: false, keepScroll: true }); });
+        if (!budgetCheck.warned) toast(t ? '記録を更新しました' : `${catById(rec.catId).name} ${yen(amount)} を記録しました`);
+      };
+      f.addEventListener('submit', e => { e.preventDefault(); commit(false); });
+      $('#txMore', sh)?.addEventListener('click', () => commit(true));
+      $('#txDel', sh)?.addEventListener('click', async () => {
+        if (!await confirmDialog('この記録を削除しますか？', { ok: '削除する', danger: true, title: '記録の削除' })) return;
+        const idx = db.txs.indexOf(t); db.txs.splice(idx, 1); save();
+        close(() => render({ anim: false, keepScroll: true }));
+        toast('記録を削除しました', { action: '元に戻す', onAction: () => { db.txs.splice(idx, 0, t); save(); render({ anim: false, keepScroll: true }); } });
+      });
+    } });
+}
+function budgetCheck(rec) {
+  budgetCheck.warned = false;
+  if (rec.type !== 'expense') return; const c = catById(rec.catId); if (!c.budget) return;
+  const sp = monthTx(ymOf(rec.date)).filter(t => t.catId === c.id && t.type === 'expense').reduce((a, t) => a + t.amount, 0);
+  if (sp > c.budget && sp - rec.amount <= c.budget) { budgetCheck.warned = true; setTimeout(() => toast(`${c.name}が今月の予算を ${yen(sp - c.budget)} 超えました`, { kind: 'warn' }), 260); }
+}
+
+/* カテゴリの追加・編集 */
+function openCat(id) {
+  const c = id ? db.categories.find(x => x.id === id) : null; const type = c ? c.type : S.catTab;
+  const cur = c || { name: '', icon: type === 'income' ? 'coins' : 'tag', color: PALETTE[db.categories.length % PALETTE.length], budget: 0 };
+  const used = c ? db.txs.filter(t => t.catId === c.id).length : 0;
+  openSheet(`<div class="sh-h"><h2>${c ? 'カテゴリを編集' : `${type === 'income' ? '収入' : '支出'}カテゴリを追加`}</h2><button class="icon-btn" data-close aria-label="閉じる">${ic('x')}</button></div>
+    <form class="sh-b" id="cf" novalidate>
+      <div class="preview" id="cprev"></div>
+      <label class="fld"><span>名前</span><input name="name" maxlength="14" value="${esc(cur.name)}" placeholder="例：ペット" required autocomplete="off"></label>
+      ${type === 'expense' ? `<label class="fld"><span>月の予算（0で予算なし）</span><input name="budget" inputmode="numeric" value="${cur.budget ? cur.budget.toLocaleString('ja-JP') : ''}" placeholder="0" autocomplete="off"></label>` : ''}
+      <fieldset><legend>アイコン</legend><div class="icongrid">${CAT_ICONS.map(n => `<label class="itile" title="${n}"><input type="radio" name="icon" value="${n}" ${cur.icon === n ? 'checked' : ''} aria-label="${n}">${ic(n)}</label>`).join('')}</div></fieldset>
+      <fieldset><legend>色</legend><div class="swatches">${PALETTE.map(p => `<label class="sw" style="--c:${p}"><input type="radio" name="color" value="${p}" ${cur.color === p ? 'checked' : ''} aria-label="色 ${p}"></label>`).join('')}
+        <label class="sw custom" style="--c:${PALETTE.includes(cur.color) ? '#888' : cur.color}" title="好きな色"><input type="color" id="ccustom" value="${cur.color.length === 7 ? cur.color : '#888888'}" aria-label="好きな色を選ぶ"></label></div></fieldset>
+      <div class="err" id="cErr" role="alert"></div>
+      <div class="sh-f">${c ? `<button type="button" class="btn btn-d" id="cDel">${ic('trash')}削除</button>` : ''}<span class="grow"></span><button type="submit" class="btn btn-p">${ic('check')}保存</button></div>
+    </form>`, { label: 'カテゴリ', onMount: (sh, close) => {
+      const f = $('#cf', sh); let color = cur.color;
+      if (f.budget) bindAmount(f.budget);
+      const upd = () => { const icn = (f.querySelector('input[name=icon]:checked') || {}).value || cur.icon; $('#cprev', f).innerHTML = `<span class="cico" style="--c:${color}">${ic(icn)}</span><b>${esc(f.name.value || '名前未設定')}</b><span class="muted" style="margin-left:auto;font-size:12px">${type === 'income' ? '収入' : '支出'}</span>`; };
+      upd(); f.addEventListener('input', e => { if (e.target.name === 'color') color = e.target.value; if (e.target.id === 'ccustom') { color = e.target.value; $$('input[name=color]', f).forEach(x => x.checked = false); e.target.parentElement.style.setProperty('--c', color); } upd(); });
+      f.addEventListener('change', upd);
+      if (!c) setTimeout(() => f.name.focus(), 380);
+      f.addEventListener('submit', e => {
+        e.preventDefault(); const name = f.name.value.trim();
+        if (!name) { $('#cErr', f).innerHTML = ic('alert') + '名前を入力してください'; f.name.focus(); return; }
+        if (db.categories.some(x => x.type === type && x.name === name && x !== c)) { $('#cErr', f).innerHTML = ic('alert') + '同じ名前のカテゴリがあります'; return; }
+        const data = { name, icon: (f.querySelector('input[name=icon]:checked') || {}).value || cur.icon, color, budget: f.budget ? toNum(f.budget.value) : 0 };
+        if (c) Object.assign(c, data); else db.categories.push({ id: 'c' + uid(), type, order: catsOf(type).length, ...data });
+        save(); close(() => render({ anim: false, keepScroll: true })); toast(c ? 'カテゴリを更新しました' : 'カテゴリを追加しました');
+      });
+      $('#cDel', sh)?.addEventListener('click', async () => {
+        if (catsOf(type).length <= 1) { toast('カテゴリは最低1つ必要です', { kind: 'warn' }); return; }
+        const fallback = catsOf(type).find(x => x.id !== c.id && /その他/.test(x.name)) || catsOf(type).find(x => x.id !== c.id);
+        if (!await confirmDialog(used ? `「${esc(c.name)}」を削除します。このカテゴリの記録 ${used} 件は「${esc(fallback.name)}」に移ります。` : `「${esc(c.name)}」を削除しますか？`, { ok: '削除する', danger: true, title: 'カテゴリの削除' })) return;
+        db.txs.forEach(t => { if (t.catId === c.id) t.catId = fallback.id; }); db.recurring.forEach(r => { if (r.catId === c.id) r.catId = fallback.id; });
+        db.categories = db.categories.filter(x => x !== c); if (S.rCat === c.id) S.rCat = 'all';
+        save(); close(() => render({ anim: false, keepScroll: true })); toast('カテゴリを削除しました');
+      });
+    } });
+}
+
+/* 固定費 */
+function openRec(id) {
+  const r = id ? db.recurring.find(x => x.id === id) : null;
+  let ty = r ? r.type : 'expense';
+  const catOpts = (tp, sel) => catsOf(tp).map(c => `<option value="${c.id}" ${sel === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+  openSheet(`<div class="sh-h"><h2>${r ? '固定費を編集' : '固定費を追加'}</h2><button class="icon-btn" data-close aria-label="閉じる">${ic('x')}</button></div>
+    <form class="sh-b" id="rf" novalidate>
+      <div class="seg full" role="group" aria-label="種別"><button type="button" data-ty="expense" aria-pressed="${ty === 'expense'}">支出</button><button type="button" data-ty="income" aria-pressed="${ty === 'income'}">収入</button></div>
+      <label class="amt ${ty === 'income' ? 'inc' : ''}"><span class="y">¥</span><input name="amount" inputmode="numeric" placeholder="0" aria-label="金額" value="${r ? r.amount.toLocaleString('ja-JP') : ''}" autocomplete="off"></label>
+      <label class="fld"><span>名前（記録のメモになります）</span><input name="memo" maxlength="40" value="${esc(r ? r.memo : '')}" placeholder="例：家賃、動画配信サービス" autocomplete="off"></label>
+      <div class="row2"><label class="fld"><span>カテゴリ</span><select name="cat" id="rcatSel">${catOpts(ty, r ? r.catId : (ty === 'expense' ? 'sub' : 'salary'))}</select></label>
+        <label class="fld"><span>毎月の登録日</span><select name="day">${Array.from({ length: 31 }, (_, i) => i + 1).map(d => `<option value="${d}" ${(r ? r.day : 27) === d ? 'selected' : ''}>${d === 31 ? '末日' : d + '日'}</option>`).join('')}</select></label></div>
+      <label class="fld"><span>開始月</span><input type="month" name="start" value="${r ? r.start : ymOf(todayStr())}"></label>
+      <p class="note" style="margin:0">開始月から今日までの分が自動で記録され、以後は毎月その日になると追加されます。29〜31日を選ぶと、日数が少ない月は月末に登録されます。</p>
+      <div class="err" id="rErr" role="alert"></div>
+      <div class="sh-f">${r ? `<button type="button" class="btn btn-d" id="rDel">${ic('trash')}削除</button>` : ''}<span class="grow"></span><button type="submit" class="btn btn-p">${ic('check')}保存</button></div>
+    </form>`, { label: '固定費', onMount: (sh, close) => {
+      const f = $('#rf', sh); bindAmount(f.amount);
+      $$('[data-ty]', f).forEach(b => b.addEventListener('click', () => { ty = b.dataset.ty; $$('[data-ty]', f).forEach(x => x.setAttribute('aria-pressed', x === b)); $('#rcatSel', f).innerHTML = catOpts(ty, ty === 'income' ? 'salary' : 'sub'); $('.amt', f).classList.toggle('inc', ty === 'income'); }));
+      f.addEventListener('submit', e => {
+        e.preventDefault(); const amount = toNum(f.amount.value);
+        if (!amount) { $('#rErr', f).innerHTML = ic('alert') + '金額を入力してください'; f.amount.focus(); return; }
+        if (!/^\d{4}-\d{2}$/.test(f.start.value)) { $('#rErr', f).innerHTML = ic('alert') + '開始月を選んでください'; return; }
+        const data = { type: ty, amount, memo: f.memo.value.trim(), catId: f.cat.value, day: +f.day.value };
+        let n = 0;
+        if (r) { if (f.start.value !== r.start) { r.done = (r.done || []).filter(m => m >= f.start.value); } Object.assign(r, data, { start: f.start.value }); }
+        else db.recurring.push({ id: uid(), ...data, start: f.start.value, active: true, done: [] });
+        n = runRecurring(); save();
+        close(() => render({ anim: false, keepScroll: true }));
+        toast(n ? `固定費を保存し、${n} 件を自動登録しました` : '固定費を保存しました');
+      });
+      $('#rDel', sh)?.addEventListener('click', async () => {
+        if (!await confirmDialog('この固定費を削除しますか？<br>すでに登録された過去の記録はそのまま残ります。', { ok: '削除する', danger: true, title: '固定費の削除' })) return;
+        db.recurring = db.recurring.filter(x => x !== r); save(); close(() => render({ anim: false, keepScroll: true })); toast('固定費を削除しました');
+      });
+    } });
+}
+
+/* 月の選択（年送り） */
+function openMonthPicker() {
+  let y = +S.ym.slice(0, 4); const now = ymOf(todayStr());
+  const has = new Set(db.txs.map(t => ymOf(t.date)));
+  const body = () => `<div class="ynav"><button class="icon-btn" data-y="-1" aria-label="前の年">${ic('chevL')}</button><span class="num">${y}年</span><button class="icon-btn" data-y="1" aria-label="次の年">${ic('chevR')}</button></div>
+    <div class="mgrid">${Array.from({ length: 12 }, (_, i) => { const ym = `${y}-${pad(i + 1)}`; return `<button class="mbtn ${ym === S.ym ? 'on' : ''} ${ym === now ? 'now' : ''}" data-ym="${ym}">${i + 1}月${has.has(ym) ? '<small>●</small>' : '<small>&nbsp;</small>'}</button>`; }).join('')}</div>
+    <div class="sh-f" style="position:static;margin:0;padding:8px 0 0"><button class="btn btn-g" data-ym="${now}">今月に戻る</button></div>`;
+  openSheet(`<div class="sh-h"><h2>月を選ぶ</h2><button class="icon-btn" data-close aria-label="閉じる">${ic('x')}</button></div><div class="sh-b" id="mp">${body()}</div>`, { label: '月を選ぶ', onMount: (sh, close) => {
+    const mp = $('#mp', sh);
+    mp.addEventListener('click', e => { const yb = e.target.closest('[data-y]'), mb = e.target.closest('[data-ym]');
+      if (yb) { y += +yb.dataset.y; mp.innerHTML = body(); }
+      if (mb) { S.ym = mb.dataset.ym; close(); render(); } });
+  } });
+}
+
+/* ---------- export / import ---------- */
+function download(name, text, type) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+}
+const stamp = () => todayStr().replace(/-/g, '');
+function exportCSV() {
+  const q = v => { v = String(v ?? ''); return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+  const rows = [['日付', '種別', 'カテゴリ', '金額', 'メモ', '固定費']].concat(db.txs.slice().sort((a, b) => a.date.localeCompare(b.date)).map(t => [t.date, t.type === 'income' ? '収入' : '支出', catById(t.catId).name, t.amount, t.memo, t.rid ? '○' : '']));
+  download(`karukakei_${stamp()}.csv`, '﻿' + rows.map(r => r.map(q).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
+  toast(`${db.txs.length} 件をCSVで書き出しました`);
+}
+function exportJSON() {
+  download(`karukakei_backup_${stamp()}.json`, JSON.stringify({ app: 'karukakei', exportedAt: new Date().toISOString(), ...db }, null, 1), 'application/json');
+  toast('バックアップを保存しました');
+}
+/* our own backup, or a generic array of records (旧データの移行用) */
+function normalizeImport(o) {
+  if (o && Array.isArray(o.categories) && Array.isArray(o.txs)) {
+    const d = { v: 1, categories: o.categories, txs: o.txs.filter(t => t && /^\d{4}-\d{2}-\d{2}$/.test(t.date) && +t.amount > 0).map(t => ({ ...t, amount: Math.round(+t.amount) })), recurring: Array.isArray(o.recurring) ? o.recurring : [], settings: Object.assign({ theme: 'system' }, o.settings || {}, { onboarded: true }) };
+    return d;
+  }
+  const arr = Array.isArray(o) ? o : o && (o.records || o.entries || o.transactions || o.items || o.data || o.list);
+  if (!Array.isArray(arr)) return null;
+  const d = freshDB(); d.settings.onboarded = true; d.settings.theme = db.settings.theme;
+  for (const e of arr) {
+    if (!e || typeof e !== 'object') continue;
+    const raw = String(e.date || e.day || e.ymd || '').replace(/\//g, '-'); const m = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (!m) continue;
+    let amt = +String(e.amount ?? e.price ?? e.value ?? e.money ?? '').replace(/[^\d.-]/g, ''); if (!amt) continue;
+    const tyRaw = String(e.type || e.kind || '');
+    const type = /in|収入|income/i.test(tyRaw) ? 'income' : /ex|out|支出/i.test(tyRaw) ? 'expense' : amt < 0 ? 'expense' : (e.income ? 'income' : 'expense');
+    amt = Math.abs(Math.round(amt));
+    const cname = String(e.category || e.cat || e.categoryName || 'その他').trim() || 'その他';
+    let c = d.categories.find(x => x.type === type && x.name === cname);
+    if (!c) { c = { id: 'c' + uid(), type, name: cname.slice(0, 14), icon: 'tag', color: PALETTE[d.categories.length % PALETTE.length], budget: 0, order: 99 }; d.categories.push(c); }
+    d.txs.push({ id: uid(), date: `${m[1]}-${pad(m[2])}-${pad(m[3])}`, type, catId: c.id, amount: amt, memo: String(e.memo || e.note || e.title || e.name || '').slice(0, 60), created: Date.now() });
+  }
+  return d.txs.length ? d : null;
+}
+$('#importFile').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  let d = null; try { d = normalizeImport(JSON.parse(await file.text())); } catch (err) {}
+  if (!d) { toast('読み込めませんでした。かる家計のバックアップ（JSON）を選んでください', { kind: 'warn' }); return; }
+  if (!await confirmDialog(`「${esc(file.name)}」から記録 ${d.txs.length} 件・カテゴリ ${d.categories.length} 件を読み込みます。<br>今のデータはすべて置き換わります。`, { ok: '読み込む', title: 'バックアップの読み込み' })) return;
+  db = d; const n = runRecurring(); save(); applyTheme(); S.rCat = 'all'; render(); toast(`読み込みました${n ? `（固定費 ${n} 件を追加）` : ''}`);
+});
+
+/* ---------- toast ---------- */
+function toast(msg, { action, onAction, kind } = {}) {
+  const t = $('#toast'); clearTimeout(toast.tm);
+  t.innerHTML = `${kind === 'warn' ? ic('alert') : ''}<span>${esc(msg)}</span>${action ? `<button type="button">${esc(action)}</button>` : ''}`;
+  t.className = 'show ' + (kind || '');
+  if (action) t.querySelector('button').onclick = () => { t.className = ''; onAction && onAction(); };
+  toast.tm = setTimeout(() => { t.className = ''; }, action ? 6000 : 2800);
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act, d = b.dataset;
+  switch (a) {
+    case 'nav': if (S.view !== d.v) { S.view = d.v; render(); window.scrollTo(0, 0); } break;
+    case 'month': S.ym = ymAdd(S.ym, +d.d); render(); break;
+    case 'monthpick': openMonthPicker(); break;
+    case 'add': openTx({ date: d.date }); break;
+    case 'edit-tx': openTx({ id: d.id }); break;
+    case 'donut': S.donut = d.t; render({ anim: false, keepScroll: true }); break;
+    case 'cat-records': S.view = 'records'; S.rCat = d.id; S.rScope = 'month'; S.rType = 'all'; S.q = ''; render(); window.scrollTo(0, 0); break;
+    case 'cal-day': S.calDay = d.d; render({ anim: false, keepScroll: true });
+      if (matchMedia('(max-width: 959px)').matches) $('#view .card:nth-child(2)')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); break;
+    case 'rscope': S.rScope = d.v; render({ anim: false, keepScroll: true }); break;
+    case 'rtype': S.rType = d.v; render({ anim: false, keepScroll: true }); break;
+    case 'q-clear': S.q = ''; render({ anim: false, keepScroll: true }); $('#q')?.focus(); break;
+    case 'trend-pick': S.ym = d.ym; render({ anim: false, keepScroll: true }); break;
+    case 'goto-cats': S.view = 'settings'; S.catTab = 'expense'; render(); window.scrollTo(0, 0); break;
+    case 'theme': db.settings.theme = d.v; save(); applyTheme(); render({ anim: false, keepScroll: true }); break;
+    case 'theme-quick': db.settings.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; save(); applyTheme(); render({ anim: false, keepScroll: true }); break;
+    case 'cattab': S.catTab = d.v; render({ anim: false, keepScroll: true }); break;
+    case 'add-cat': openCat(); break;
+    case 'edit-cat': openCat(d.id); break;
+    case 'add-rec': openRec(); break;
+    case 'edit-rec': openRec(d.id); break;
+    case 'toggle-rec': { const r = db.recurring.find(x => x.id === d.id); r.active = !r.active; const n = r.active ? runRecurring() : 0; save(); render({ anim: false, keepScroll: true }); toast(r.active ? `自動登録をオンにしました${n ? `（${n} 件追加）` : ''}` : '自動登録をオフにしました'); break; }
+    case 'install': if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice; if (r.outcome === 'accepted') installEvt = null; render({ anim: false, keepScroll: true }); } break;
+    case 'export-csv': exportCSV(); break;
+    case 'export-json': exportJSON(); break;
+    case 'import-json': $('#importFile').click(); break;
+    case 'onb-skip': db.settings.onboarded = true; save(); render(); break;
+    case 'load-sample':
+      if (db.txs.length && !await confirmDialog('サンプルデータを入れると、今の記録・カテゴリ・固定費はすべて置き換わります。必要なら先にバックアップを保存してください。', { ok: '置き換える', danger: true, title: 'サンプルデータ' })) return;
+      db = buildSample(); save(); S.ym = ymOf(todayStr()); S.view = 'home'; render(); window.scrollTo(0, 0); toast('サンプルデータを入れました'); break;
+    case 'reset-all':
+      if (!await confirmDialog('記録・カテゴリ・固定費・予算をすべて削除します。<br><b>この操作は元に戻せません。</b>', { ok: 'すべて削除', danger: true, title: 'すべてのデータを削除' })) return;
+      { const th = db.settings.theme; db = freshDB(); db.settings.theme = th; db.settings.onboarded = true; save(); S.view = 'home'; render(); toast('すべてのデータを削除しました'); } break;
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && sheetStack.length) { sheetStack[sheetStack.length - 1].close(); return; }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('tr-hit')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); return; }
+  if (sheetStack.length || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey || S.view === 'settings') return;
+  if (e.key === 'ArrowLeft') { S.ym = ymAdd(S.ym, -1); render(); }
+  if (e.key === 'ArrowRight') { S.ym = ymAdd(S.ym, 1); render(); }
+  if (e.key === 'n') { e.preventDefault(); openTx(); }
+});
+// swipe to change month on calendar
+let sx = null, sy0 = null;
+$('#view').addEventListener('touchstart', e => { if (S.view !== 'calendar') return; sx = e.touches[0].clientX; sy0 = e.touches[0].clientY; }, { passive: true });
+$('#view').addEventListener('touchend', e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy0; sx = null;
+  if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6 && e.target.closest('.cal')) { S.ym = ymAdd(S.ym, dx < 0 ? 1 : -1); render(); } }, { passive: true });
+window.addEventListener('scroll', () => $('#topbar').classList.toggle('scrolled', window.scrollY > 4), { passive: true });
+window.addEventListener('hashchange', () => { const v = location.hash.slice(1); if (VIEWS[v] && v !== S.view) { S.view = v; render(); window.scrollTo(0, 0); } });
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (S.view === 'trend') drawTrend(); }, 150); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { const n = runRecurring(); if (n) { save(); render({ anim: false, keepScroll: true }); toast(`固定費を ${n} 件自動登録しました`); } } });
+window.addEventListener('storage', e => { if (e.key === STORE) { load(); applyTheme(); render({ anim: false, keepScroll: true }); } });
+
+/* ---------- boot ---------- */
+load();
+const initialRec = runRecurring(); if (initialRec) save();
+const h = location.hash.slice(1); if (VIEWS[h]) S.view = h;
+buildNav(); applyTheme(); render();
+if (initialRec) setTimeout(() => toast(`固定費を ${initialRec} 件自動登録しました`), 600);
+if (new URLSearchParams(location.search).has('add')) { history.replaceState(null, '', location.pathname + '#' + S.view); setTimeout(() => openTx(), 300); }
+</script>
+</body>
+</html>
